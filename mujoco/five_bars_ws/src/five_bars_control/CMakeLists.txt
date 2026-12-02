@@ -39,6 +39,6 @@ target_link_libraries(pen_trace
   ${visualization_msgs_TARGETS})
 
 install(TARGETS pen_controller drawer pen_trace DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch config rviz DESTINATION share/${PROJECT_NAME})
 
 ament_package()

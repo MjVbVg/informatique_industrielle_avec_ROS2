@@ -37,14 +37,16 @@ def generate_launch_description():
     sim = LaunchConfiguration("sim")
     sim_launch = PathJoinSubstitution([FindPackageShare("five_bars_bringup"), "launch", "ros2_control_sim.launch.py"])
     drawer_params = PathJoinSubstitution([FindPackageShare("five_bars_control"), "config", "drawer.yaml"])
-
+    rviz_config = PathJoinSubstitution([FindPackageShare("five_bars_control"), "rviz", "draw.rviz"])
     return LaunchDescription([
         DeclareLaunchArgument("sim", default_value="true", description="lancer aussi la simulation"),
         DeclareLaunchArgument("rviz", default_value="true", description="lancer RViz"),
         DeclareLaunchArgument("use_viewer", default_value="true", description="viewer 3D MuJoCo"),
+        Node(package="rviz2", executable="rviz2", output="log", arguments=["-d", rviz_config],
+                     condition=IfCondition(LaunchConfiguration("rviz"))),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(sim_launch),
-            launch_arguments={"rviz": LaunchConfiguration("rviz"),
+            launch_arguments={"rviz": "false",
                               "use_viewer": LaunchConfiguration("use_viewer")}.items(),
             condition=IfCondition(sim)),
         Node(package="five_bars_control", executable="pen_controller", output="screen",
@@ -52,4 +54,5 @@ def generate_launch_description():
         Node(package="five_bars_control", executable="drawer", output="screen",
              parameters=[drawer_params]),
         Node(package="five_bars_control", executable="pen_trace", output="screen"),
+        
     ])
