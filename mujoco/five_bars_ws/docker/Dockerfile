@@ -67,3 +67,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       mesa-utils xvfb \
     && rm -rf /var/lib/apt/lists/* \
  && pip3 install --no-cache-dir --break-system-packages trimesh pycollada fast_simplification
+
+# Dev Container : l'utilisateur non-root "ubuntu" peut utiliser sudo sans mot de passe
+# (les raccourcis ros2_build* lancent `rosdep install`, qui passe par sudo apt-get), et la
+# locale en_US.UTF-8 existe (l'alias `ros2` du cours force LC_NUMERIC=en_US.UTF-8).
+RUN apt-get update && apt-get install -y --no-install-recommends sudo locales \
+    && rm -rf /var/lib/apt/lists/* \
+ && locale-gen en_US.UTF-8 \
+ && echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu \
+ && chmod 0440 /etc/sudoers.d/ubuntu
