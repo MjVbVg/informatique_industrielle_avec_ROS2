@@ -10,6 +10,8 @@ find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(five_bars_kinematics REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(visualization_msgs REQUIRED)
 
 # --- Nœud pen_controller : (x, y) du stylo -> (q1, q4) -> ros2_control ---
 add_executable(pen_controller src/pen_controller.cpp)
@@ -27,7 +29,16 @@ target_link_libraries(drawer
   rclcpp::rclcpp
   ${geometry_msgs_TARGETS})
 
-install(TARGETS pen_controller drawer DESTINATION lib/${PROJECT_NAME})
+# --- Nœud pen_trace : tracé du stylo dans RViz ---
+add_executable(pen_trace src/pen_trace.cpp)
+target_compile_features(pen_trace PUBLIC cxx_std_17)
+target_link_libraries(pen_trace
+  rclcpp::rclcpp
+  tf2_ros::tf2_ros
+  ${geometry_msgs_TARGETS}
+  ${visualization_msgs_TARGETS})
+
+install(TARGETS pen_controller drawer pen_trace DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 
 ament_package()
