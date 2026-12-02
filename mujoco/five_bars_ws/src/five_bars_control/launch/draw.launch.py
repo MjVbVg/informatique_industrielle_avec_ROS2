@@ -51,4 +51,5 @@ def generate_launch_description():
              parameters=[_pen_controller_params()]),
         Node(package="five_bars_control", executable="drawer", output="screen",
              parameters=[drawer_params]),
+        Node(package="five_bars_control", executable="pen_trace", output="screen"),
     ])
