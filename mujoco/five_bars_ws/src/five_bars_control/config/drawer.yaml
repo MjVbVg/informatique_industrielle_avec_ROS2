@@ -1,0 +1,8 @@
+# Paramètres du nœud drawer (cercle à dessiner), en mètres et secondes.
+drawer:
+  ros__parameters:
+    center_x: 0.07345   # position "home" du stylo
+    center_y: 0.20220
+    radius: 0.015
+    period: 6.0         # durée d'un tour
+    rate_hz: 50.0       # points envoyés par seconde
