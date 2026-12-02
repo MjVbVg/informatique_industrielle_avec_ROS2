@@ -1,0 +1,34 @@
+# Paramètres du nœud writer : écrire "INSA".
+# points = [x, y, stylo, ...] en mm, stylo : 1.0 = écrit, 0.0 = levé.
+# Lettres de 15 x 25 mm, bas des lettres en y = 157, zone sûre x 30-110, y 155-185.
+writer:
+  ros__parameters:
+    speed: 15.0        # mm/s
+    rate_hz: 50.0
+    start_delay: 3.0   # s d'attente après le démarrage de la simulation
+    points: [
+      # --- I (x 32.5 -> 47.5) ---
+      40.0, 182.0, 0.0,     # stylo levé jusqu'au haut du I
+      40.0, 157.0, 1.0,     # trait vertical
+
+      # --- N (x 52.5 -> 67.5) ---
+      52.5, 157.0, 0.0,     # stylo levé jusqu'en bas à gauche
+      52.5, 182.0, 1.0,     # montée
+      67.5, 157.0, 1.0,     # diagonale
+      67.5, 182.0, 1.0,     # remontée
+
+      # --- S (x 72.5 -> 87.5) ---
+      87.5, 182.0, 0.0,     # stylo levé jusqu'en haut à droite
+      72.5, 182.0, 1.0,     # barre du haut
+      72.5, 169.5, 1.0,     # descente à gauche
+      87.5, 169.5, 1.0,     # barre du milieu
+      87.5, 157.0, 1.0,     # descente à droite
+      72.5, 157.0, 1.0,     # barre du bas
+
+      # --- A (x 92.5 -> 107.5) ---
+      92.5, 157.0, 0.0,     # stylo levé jusqu'en bas à gauche
+      100.0, 182.0, 1.0,    # montée jusqu'au sommet
+      107.5, 157.0, 1.0,    # descente
+      96.25, 169.5, 0.0,    # stylo levé jusqu'au début de la barre
+      103.75, 169.5, 1.0,   # barre du A
+    ]
