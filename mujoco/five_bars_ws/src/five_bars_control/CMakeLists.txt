@@ -41,4 +41,9 @@ target_link_libraries(pen_trace
 install(TARGETS pen_controller drawer pen_trace DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch config rviz DESTINATION share/${PROJECT_NAME})
 
+# --- Tests ---
+if(BUILD_TESTING)
+  find_package(launch_testing_ament_cmake REQUIRED)
+  add_launch_test(test/test_pen_controller.py TIMEOUT 60)
+endif()
 ament_package()
