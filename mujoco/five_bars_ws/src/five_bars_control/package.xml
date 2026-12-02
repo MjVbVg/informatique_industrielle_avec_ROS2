@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>five_bars_control</name>
+  <version>0.1.0</version>
+  <description>Pilotage du stylo du système 5 barres : pen_controller ((x, y) -> (q1, q4) par le modèle inverse) et drawer (génère une forme à dessiner).</description>
+  <maintainer email="gabin.vogt@insa-strasbourg.fr">VOGT Gabin</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>five_bars_kinematics</depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>five_bars_bringup</exec_depend>
+  <exec_depend>five_bars_description</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
