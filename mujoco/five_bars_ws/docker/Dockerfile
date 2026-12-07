@@ -26,6 +26,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-ros2-control \
       ros-${ROS_DISTRO}-ros2-controllers \
       ros-${ROS_DISTRO}-xacro \
+      ros-${ROS_DISTRO}-dynamixel-sdk \
+      python3-serial \
       ros-${ROS_DISTRO}-robot-state-publisher \
       ros-${ROS_DISTRO}-tf2-ros-py \
       libgl1 libegl1 libglfw3 libosmesa6 \
