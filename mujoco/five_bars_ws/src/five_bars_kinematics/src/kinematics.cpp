@@ -51,7 +51,18 @@ std::optional<std::pair<Vec2, Vec2>> circleIntersection(
   return std::make_pair(m + h * perp(u), m - h * perp(u));
 }
 
-}  // namespace
+/// Résout a*cos(q) + b*sin(q) = c par la tangente de l'arc moitié.
+/// signe = +1 : racine "plus", -1 : racine "moins". std::nullopt si pas de solution.
+std::optional<double> demiAngle(double a, double b, double c, double signe)
+{
+  const double delta = a * a + b * b - c * c;
+  if (delta < 0.0) {
+    return std::nullopt;
+  }
+  const double q = 2.0 * std::atan2(b + signe * std::sqrt(delta), c + a);
+  return std::atan2(std::sin(q), std::cos(q));  // ramené dans ]-pi, pi]
+}
+}  
 
 std::optional<PenPosition> forwardKinematics(const JointAngles & q, const Geometry & g)
 {
@@ -73,35 +84,37 @@ std::optional<PenPosition> forwardKinematics(const JointAngles & q, const Geomet
 
 std::optional<JointAngles> inverseKinematics(const PenPosition & pen, const Geometry & g)
 {
-  const Vec2 a1{0.0, 0.0};
-  const Vec2 a5{g.l0, 0.0};
-  const Vec2 p{pen.x, pen.y};
+    const double x = pen.x;
+  const double y = pen.y;
 
-  // Dans le repère de link2 (origine A2, axe x vers A3), le stylo est en (l2 + pen_dx, pen_dy).
-  const double r_a2p = std::hypot(g.l2 + g.pen_dx, g.pen_dy);  // |A2P|
-  const double beta = std::atan2(g.pen_dy, g.l2 + g.pen_dx);   // angle de A2->A3 vers A2->P
+  // 1. Triangle rigide (A2, A3, P)
+  const double L = std::hypot(g.l2 + g.pen_dx, g.pen_dy);     // |A2P|
+  const double beta = std::atan2(g.pen_dy, g.l2 + g.pen_dx);  // angle de A2->A3 vers A2->P
 
-  // A2 : à l1 de A1 et à |A2P| de P, à GAUCHE du vecteur A1 -> P.
-  const auto a2s = circleIntersection(a1, g.l1, p, r_a2p);
-  if (!a2s) {
+  // 2. Chaîne gauche A1 -> A2 -> P : q1+
+  const auto q1 = demiAngle(
+    2.0 * g.l1 * x, 2.0 * g.l1 * y, x * x + y * y + g.l1 * g.l1 - L * L, +1.0);
+  if (!q1) {
     return std::nullopt;
   }
-  const Vec2 a2 = a2s->first;
 
-  // A3 : la direction A2 -> A3 est la direction A2 -> P tournée de -beta.
-  const Vec2 a2p = p - a2;
-  const double theta2 = std::atan2(a2p.y, a2p.x) - beta;
-  const Vec2 a3 = a2 + Vec2{g.l2 * std::cos(theta2), g.l2 * std::sin(theta2)};
+  // 3. A2 puis A3
+  const double x2 = g.l1 * std::cos(*q1);
+  const double y2 = g.l1 * std::sin(*q1);
+  const double q2 = std::atan2(y - y2, x - x2) - beta;
+  const double x3 = x2 + g.l2 * std::cos(q2);
+  const double y3 = y2 + g.l2 * std::sin(q2);
 
-  // A4 : à l4 de A5 et à l3 de A3, à DROITE du vecteur A5 -> A3.
-  const auto a4s = circleIntersection(a5, g.l4, a3, g.l3);
-  if (!a4s) {
+  // 4. Chaîne droite A5 -> A4 -> A3 : q4-
+  const auto q4 = demiAngle(
+    2.0 * g.l4 * (x3 - g.l0), 2.0 * g.l4 * y3,
+    (x3 - g.l0) * (x3 - g.l0) + y3 * y3 + g.l4 * g.l4 - g.l3 * g.l3, -1.0);
+  if (!q4) {
     return std::nullopt;
   }
-  const Vec2 a4 = a4s->second;
 
-  const Vec2 a5a4 = a4 - a5;
-  return JointAngles{std::atan2(a2.y, a2.x), std::atan2(a5a4.y, a5a4.x)};
-}
+  return JointAngles{*q1, *q4};
 
-}  // namespace five_bars_kinematics
+}  
+
+}  
