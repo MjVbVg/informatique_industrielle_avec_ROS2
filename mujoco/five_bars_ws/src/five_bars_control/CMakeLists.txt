@@ -71,12 +71,14 @@ if(BUILD_TESTING)
 
   find_package(launch_testing_ament_cmake REQUIRED)
   add_launch_test(test/test_pen_controller.py TIMEOUT 60)
-  # Point atteignable mais bras en collision -> refusé (juge : MuJoCo)
-  add_launch_test(test/test_pen_controller_collisions.py TIMEOUT 120)
-  # Saut de cible lointain -> vitesse et accélération des moteurs limitées, cible atteinte
-  add_launch_test(test/test_pen_controller_motion_limits.py TIMEOUT 90)
-  # Les tests suivants importent test/project_config.py
+  # Les tests suivants importent des modules de test/ (project_config.py, expected_failure.py)
   set(_test_helpers ${CMAKE_CURRENT_SOURCE_DIR}/test)
+  # Point atteignable mais bras en collision -> refusé (juge : MuJoCo)
+  add_launch_test(test/test_pen_controller_collisions.py TIMEOUT 120
+    APPEND_ENV PYTHONPATH=${_test_helpers})
+  # Saut de cible lointain -> vitesse et accélération des moteurs limitées, cible atteinte
+  add_launch_test(test/test_pen_controller_motion_limits.py TIMEOUT 90
+    APPEND_ENV PYTHONPATH=${_test_helpers})
   # Code existant : angles envoyés, refus hors débattements, valeurs par défaut = geometry.yaml
   add_launch_test(test/test_pen_controller_commands.py TIMEOUT 90
     APPEND_ENV PYTHONPATH=${_test_helpers})

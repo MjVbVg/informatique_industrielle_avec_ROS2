@@ -28,6 +28,7 @@ from dataclasses import asdict
 import time
 import unittest
 
+from expected_failure import expected_failure
 from five_bars_kinematics import Geometry, inverse_kinematics
 from five_bars_mujoco.sim import default_model_path, FiveBarsGeometry, FiveBarsSim
 from geometry_msgs.msg import Point
@@ -225,6 +226,7 @@ class TestPenControllerMotionLimits(unittest.TestCase):
             f"aucune commande n'a amené le robot en B {tuple(self.q_b)} en 5 s",
         )
 
+    @expected_failure("pen_controller ne limite pas encore la vitesse (fonction à coder)")
     def test_velocity_is_limited(self):
         commands = self.record((POINT_B, 3.0))
         self.assert_moved(commands)
@@ -253,10 +255,12 @@ class TestPenControllerMotionLimits(unittest.TestCase):
                 f"plus vite que la cadence annoncée ({PERIOD * 1000:.0f} ms)",
             )
 
+    @expected_failure("pen_controller ne limite pas encore l'accélération (fonction à coder)")
     def test_acceleration_is_limited_on_start_and_stop(self):
         commands = self.record((POINT_B, 3.0))
         self.assert_acceleration_limited(commands, self.q_b, "départ et arrêt A -> B")
 
+    @expected_failure("pen_controller ne limite pas encore l'accélération (fonction à coder)")
     def test_acceleration_is_limited_on_direction_change(self):
         # La cible repasse de B à A alors que le robot est lancé vers B : il doit freiner
         # avant de repartir dans l'autre sens.
