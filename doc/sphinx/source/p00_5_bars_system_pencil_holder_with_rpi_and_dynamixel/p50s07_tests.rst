@@ -850,3 +850,41 @@ Passe sur le code actuel. **Erreur introduite** dans une copie du ``package.xml`
    cmake/FindMuJoCo.cmake:0: Find modules should use uppercase names; consider using FindMUJOCO.cmake [convention/filename]
    cmake/FindMuJoCo.cmake:37: Weird indentation; use 2 spaces [whitespace/indent]
    cmake/FindMuJoCo.cmake:56: Weird variable passed to std args, should be MUJOCO not MuJoCo [package/stdargs]
+
+
+******************************
+Tests de la documentation
+******************************
+
+La documentation du projet (les pages de cette partie) a aussi ses tests, dans
+``doc/sphinx/tests/``. Ils ne demandent pas ROS : ils relisent les pages et le dépôt.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Fichier
+     - Ce qui est vérifié
+   * - ``test_build.py``
+     - les pages du projet compilent sans aucun avertissement Sphinx (titres, liens,
+       table des matières)
+   * - ``test_doc_matches_code.py``
+     - la doc dit vrai sur le code : commandes ``ros2 launch`` et ``ros2 run``, fichiers, topics,
+       nœuds et noms de tests cités existent ; les nombres de tests annoncés sont justes ; la
+       vitesse, la taille des lettres et la zone d'écriture correspondent à ``insa.yaml``
+   * - ``test_spelling.py``
+     - orthographe, avec le dictionnaire français (le code et les ``littéraux`` sont ignorés)
+
+Pour les lancer :
+
+.. code-block:: bash
+
+   sudo apt install hunspell-fr
+   cd doc/sphinx
+   pip install -r requirements.txt -r tests/requirements.txt
+   pytest tests
+
+Le correcteur ne connaît pas les termes techniques. Quand il signale un mot juste (nom de
+logiciel, anglicisme du métier…), on l'ajoute, une ligne par mot, dans
+``doc/sphinx/tests/spelling/mots_du_projet.txt``. Le code et les noms écrits comme du code
+(entre doubles accents graves) ne sont jamais vérifiés.
