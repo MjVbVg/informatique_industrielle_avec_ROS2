@@ -5,6 +5,7 @@ la position brute (0..1023 pas). Le faux bus enregistre aussi toutes les écritu
 que le script ne remet jamais le couple (moteurs toujours relâchés pendant la calibration).
 Référence : five_bars_description/config/geometry.yaml et le modèle direct five_bars_kinematics.
 """
+
 import importlib.util
 import math
 import os
@@ -28,8 +29,8 @@ class FakeBus:
     def __init__(self, port="/dev/ttyUSB0", baud=1000000, ticks=None):
         self.port, self.baud = port, baud
         self.ticks = dict(ticks or {1: 512, 2: 512})  # id -> position brute
-        self.writes = []                              # (id, adresse, valeur)
-        self.events = []                              # ("write"/"read", id, adresse)
+        self.writes = []  # (id, adresse, valeur)
+        self.events = []  # ("write"/"read", id, adresse)
         self.bauds_tried = []
 
     def answers(self, ph):
@@ -78,7 +79,11 @@ def fake_sdk(bus):
             return f"erreur moteur {error}"
 
     module = types.ModuleType("dynamixel_sdk")
-    module.COMM_SUCCESS, module.PortHandler, module.PacketHandler = COMM_SUCCESS, PortHandler, PacketHandler
+    module.COMM_SUCCESS, module.PortHandler, module.PacketHandler = (
+        COMM_SUCCESS,
+        PortHandler,
+        PacketHandler,
+    )
     return module
 
 
@@ -133,8 +138,9 @@ def test_joint_limits_match_geometry_yaml(dxl):
     limits = geometry_yaml()["limits"]
     for name, script_limits in (("q1", dxl.Q1_LIMITS), ("q4", dxl.Q4_LIMITS)):
         expected = tuple(math.degrees(v) for v in limits[name])
-        assert script_limits == pytest.approx(expected, abs=0.01), \
-            f"débattements {name} du script {script_limits}° ≠ geometry.yaml {expected}°"
+        assert script_limits == pytest.approx(
+            expected, abs=0.01
+        ), f"débattements {name} du script {script_limits}° ≠ geometry.yaml {expected}°"
 
 
 # ------------------------------------------------------------------ scan
@@ -143,7 +149,9 @@ def test_scan_finds_the_motors(dxl, bus, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "ID 1 sur /dev/ttyUSB0 à 1000000 bauds" in out
     assert "ID 2 sur /dev/ttyUSB0 à 1000000 bauds" in out
-    assert bus.bauds_tried == [1000000], "après avoir trouvé les moteurs, inutile d'essayer d'autres vitesses"
+    assert bus.bauds_tried == [
+        1000000
+    ], "après avoir trouvé les moteurs, inutile d'essayer d'autres vitesses"
 
 
 def test_scan_tries_other_baud_rates(dxl, bus, monkeypatch, capsys):
@@ -162,7 +170,17 @@ def test_scan_without_adapter_explains(dxl, monkeypatch):
 def test_scan_without_motors_explains(dxl, bus, monkeypatch):
     bus.ticks = {}
     with pytest.raises(SystemExit, match="Aucun moteur trouvé"):
-        run(dxl, monkeypatch, "scan", "--port", "/dev/ttyUSB0", "--baud", "1000000", "--max-id", "3")
+        run(
+            dxl,
+            monkeypatch,
+            "scan",
+            "--port",
+            "/dev/ttyUSB0",
+            "--baud",
+            "1000000",
+            "--max-id",
+            "3",
+        )
 
 
 # ------------------------------------------------------------------ calib
@@ -182,7 +200,12 @@ def calibrate(dxl, bus, monkeypatch, tmp_path, moves):
 
 
 VERTICAL = {1: 512, 2: 300}
-GOOD_MOVES = [VERTICAL, {1: 580}, VERTICAL, {2: 240}]  # q1 : +68 pas (direction +1), q4 : -60 pas (-1)
+GOOD_MOVES = [
+    VERTICAL,
+    {1: 580},
+    VERTICAL,
+    {2: 240},
+]  # q1 : +68 pas (direction +1), q4 : -60 pas (-1)
 
 
 def test_calib_writes_a_readable_file(dxl, bus, monkeypatch, tmp_path):
@@ -213,18 +236,28 @@ def test_calib_keeps_motors_relaxed(dxl, bus, monkeypatch, tmp_path):
     assert sorted(i for i, _ in torque) == [1, 2], "le couple des deux moteurs doit être coupé"
     assert all(v == 0 for _, v in torque), f"couple activé pendant la calibration : {torque}"
     first_read = next(k for k, e in enumerate(bus.events) if e[0] == "read")
-    assert {e[1] for e in bus.events[:first_read] if e[0] == "write"} == {1, 2}, \
-        "le couple doit être coupé AVANT de demander de bouger les bras"
+    assert {e[1] for e in bus.events[:first_read] if e[0] == "write"} == {
+        1,
+        2,
+    }, "le couple doit être coupé AVANT de demander de bouger les bras"
 
 
 # ------------------------------------------------------------------ read
 def test_read_shows_angles_and_pen_with_project_geometry(dxl, bus, monkeypatch, tmp_path, capsys):
     kinematics = pytest.importorskip("five_bars_kinematics.kinematics")
     calib_file = tmp_path / "calib.yaml"
-    calib_file.write_text(yaml.safe_dump({"dynamixel": {
-        "port": "/dev/ttyUSB0", "baud": 1000000,
-        "q1": {"id": 1, "tick_at_90deg": 512.0, "direction": 1},
-        "q4": {"id": 2, "tick_at_90deg": 300.0, "direction": -1}}}))
+    calib_file.write_text(
+        yaml.safe_dump(
+            {
+                "dynamixel": {
+                    "port": "/dev/ttyUSB0",
+                    "baud": 1000000,
+                    "q1": {"id": 1, "tick_at_90deg": 512.0, "direction": 1},
+                    "q4": {"id": 2, "tick_at_90deg": 300.0, "direction": -1},
+                }
+            }
+        )
+    )
     bus.ticks = {1: 512, 2: 382}  # q1 = 90°, q4 = 90° - 82 * 300/1023 ≈ 65.95°
 
     def stop(_):
@@ -238,12 +271,18 @@ def test_read_shows_angles_and_pen_with_project_geometry(dxl, bus, monkeypatch, 
     q4 = 90.0 - 82 * 300.0 / 1023.0
     assert f"q1 {q1:6.1f}°" in out and f"q4 {q4:6.1f}°" in out
     g = geometry_yaml()["geometry"]
-    geometry = kinematics.Geometry(*(g[k] for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")))
+    geometry = kinematics.Geometry(
+        *(g[k] for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy"))
+    )
     x, y = kinematics.forward_kinematics(math.radians(q1), math.radians(q4), geometry)
     shown = re.search(r"stylo \(\s*([-\d.]+),\s*([-\d.]+)\) mm", out)
     assert shown, f"position du stylo non affichée : {out!r}"
-    assert float(shown.group(1)) == pytest.approx(x * 1000, abs=0.1), "x du stylo ≠ modèle direct + geometry.yaml"
-    assert float(shown.group(2)) == pytest.approx(y * 1000, abs=0.1), "y du stylo ≠ modèle direct + geometry.yaml"
+    assert float(shown.group(1)) == pytest.approx(
+        x * 1000, abs=0.1
+    ), "x du stylo ≠ modèle direct + geometry.yaml"
+    assert float(shown.group(2)) == pytest.approx(
+        y * 1000, abs=0.1
+    ), "y du stylo ≠ modèle direct + geometry.yaml"
 
 
 def test_read_keeps_motors_relaxed(dxl, bus, monkeypatch):

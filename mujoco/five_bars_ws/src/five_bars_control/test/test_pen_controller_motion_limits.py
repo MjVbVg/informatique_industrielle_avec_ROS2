@@ -23,11 +23,14 @@ Valeurs :
   * accélération max 30 rad/s² : vitesse max atteinte en 0.2 s. Aucune donnée constructeur :
     valeur prudente, à mesurer sur le vrai robot.
 """
-import math
+
+from dataclasses import asdict
 import time
 import unittest
-from dataclasses import asdict
 
+from five_bars_kinematics import Geometry, inverse_kinematics
+from five_bars_mujoco.sim import default_model_path, FiveBarsGeometry, FiveBarsSim
+from geometry_msgs.msg import Point
 import launch
 import launch_ros.actions
 import launch_testing.actions
@@ -35,18 +38,15 @@ import mujoco
 import numpy as np
 import pytest
 import rclpy
-from five_bars_kinematics import Geometry, inverse_kinematics
-from five_bars_mujoco.sim import FiveBarsGeometry, FiveBarsSim, default_model_path
-from geometry_msgs.msg import Point
 from std_msgs.msg import Float64MultiArray
 
 COMMAND_TOPIC = "/forward_position_controller/commands"
 MAX_VELOCITY = FiveBarsSim.DEFAULT_MAX_SPEED  # rad/s
-MAX_ACCELERATION = 30.0                       # rad/s²
-COMMAND_RATE_HZ = 100.0                       # Hz
-PERIOD = 1.0 / COMMAND_RATE_HZ                # s
-REL_TOL = 1e-3       # marge relative sur les bornes (arrondis de calcul)
-ARRIVAL_TOL = 1e-6   # rad : écart toléré entre la dernière commande et les angles de la cible
+MAX_ACCELERATION = 30.0  # rad/s²
+COMMAND_RATE_HZ = 100.0  # Hz
+PERIOD = 1.0 / COMMAND_RATE_HZ  # s
+REL_TOL = 1e-3  # marge relative sur les bornes (arrondis de calcul)
+ARRIVAL_TOL = 1e-6  # rad : écart toléré entre la dernière commande et les angles de la cible
 TARGET_RATE_HZ = 50.0  # cadence d'envoi des cibles, comme le nœud drawer
 
 # Deux points atteignables, dans les débattements et sans collision entre les bras,
@@ -68,28 +68,36 @@ def joint_target(point):
 
 def pen_controller_parameters():
     """Géométrie et débattements lus dans le modèle MuJoCo, plus le contrat de mouvement."""
-    params = {f"geometry.{k}": float(getattr(GEOMETRY, k))
-              for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")}
-    params.update({
-        "limits.q1_min": Q1_RANGE[0], "limits.q1_max": Q1_RANGE[1],
-        "limits.q4_min": Q4_RANGE[0], "limits.q4_max": Q4_RANGE[1],
-        "limits.max_velocity": MAX_VELOCITY,
-        "limits.max_acceleration": MAX_ACCELERATION,
-        "command_rate_hz": COMMAND_RATE_HZ,
-    })
+    params = {
+        f"geometry.{k}": float(getattr(GEOMETRY, k))
+        for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")
+    }
+    params.update(
+        {
+            "limits.q1_min": Q1_RANGE[0],
+            "limits.q1_max": Q1_RANGE[1],
+            "limits.q4_min": Q4_RANGE[0],
+            "limits.q4_max": Q4_RANGE[1],
+            "limits.max_velocity": MAX_VELOCITY,
+            "limits.max_acceleration": MAX_ACCELERATION,
+            "command_rate_hz": COMMAND_RATE_HZ,
+        }
+    )
     return params
 
 
 @pytest.mark.launch_test
 def generate_test_description():
     pen_controller = launch_ros.actions.Node(
-        package="five_bars_control", executable="pen_controller",
-        parameters=[pen_controller_parameters()])
+        package="five_bars_control",
+        executable="pen_controller",
+        parameters=[pen_controller_parameters()],
+    )
     return launch.LaunchDescription([pen_controller, launch_testing.actions.ReadyToTest()])
 
 
 def worst_violation(values, bound):
-    """(indice, joint, valeur) du plus grand |value| au-delà de bound, ou None."""
+    """Renvoie (indice, joint, valeur) du plus grand |value| au-delà de bound, ou None."""
     over = np.abs(values) - bound * (1.0 + REL_TOL)
     k, j = np.unravel_index(np.argmax(over), over.shape)
     return None if over[k, j] <= 0.0 else (int(k), ("q1", "q4")[j], float(values[k, j]))
@@ -111,17 +119,28 @@ class TestPenControllerMotionLimits(unittest.TestCase):
         self.node = rclpy.create_node("test_pen_controller_motion_limits")
         self.commands = []  # (heure de réception, np.array([q1, q4]))
         self.node.create_subscription(
-            Float64MultiArray, COMMAND_TOPIC,
-            lambda msg: self.commands.append((time.monotonic(), np.array(msg.data))), 100)
+            Float64MultiArray,
+            COMMAND_TOPIC,
+            lambda msg: self.commands.append((time.monotonic(), np.array(msg.data))),
+            100,
+        )
         self.target_pub = self.node.create_publisher(Point, "/pen_target", 10)
         end = time.time() + 10.0
-        while time.time() < end and (self.target_pub.get_subscription_count() == 0
-                                     or self.node.count_publishers(COMMAND_TOPIC) == 0):
+        while time.time() < end and (
+            self.target_pub.get_subscription_count() == 0
+            or self.node.count_publishers(COMMAND_TOPIC) == 0
+        ):
             rclpy.spin_once(self.node, timeout_sec=0.1)
-        self.assertGreater(self.target_pub.get_subscription_count(), 0,
-                           "pen_controller ne s'est pas abonné à /pen_target")
-        self.assertGreater(self.node.count_publishers(COMMAND_TOPIC), 0,
-                           f"pen_controller ne publie pas sur {COMMAND_TOPIC}")
+        self.assertGreater(
+            self.target_pub.get_subscription_count(),
+            0,
+            "pen_controller ne s'est pas abonné à /pen_target",
+        )
+        self.assertGreater(
+            self.node.count_publishers(COMMAND_TOPIC),
+            0,
+            f"pen_controller ne publie pas sur {COMMAND_TOPIC}",
+        )
         # Chaque test part du robot immobile au point A.
         self.assertTrue(self.go_to(POINT_A, self.q_a), "le robot n'a pas rejoint le point A")
 
@@ -139,8 +158,11 @@ class TestPenControllerMotionLimits(unittest.TestCase):
                 rclpy.spin_once(self.node, timeout_sec=0.005)
 
     def go_to(self, point, q_goal, timeout=5.0):
-        """Envoie la cible jusqu'à ce que la dernière commande soit q_goal, puis laisse
-        le temps aux derniers messages d'arriver. Renvoie True si la cible est atteinte."""
+        """Envoie la cible jusqu'à ce que la dernière commande soit q_goal.
+
+        Laisse ensuite le temps aux derniers messages d'arriver. Renvoie True si la cible
+        est atteinte.
+        """
         end = time.time() + timeout
         while time.time() < end:
             self.publish_for(point, 0.1)
@@ -164,8 +186,10 @@ class TestPenControllerMotionLimits(unittest.TestCase):
     def assert_acceleration_limited(self, commands, q_final, situation):
         """Vérifie le pas des moteurs, du repos en A jusqu'à l'arrêt en q_final."""
         self.assert_moved(commands)
-        self.assertTrue(np.allclose(commands[-1][1], q_final, atol=ARRIVAL_TOL),
-                        f"{situation} : cible pas atteinte, impossible de vérifier l'arrêt")
+        self.assertTrue(
+            np.allclose(commands[-1][1], q_final, atol=ARRIVAL_TOL),
+            f"{situation} : cible pas atteinte, impossible de vérifier l'arrêt",
+        )
         # Robot immobile avant (deux fois A) et après (la dernière commande est maintenue).
         q = np.array([self.q_a, self.q_a] + [c for _, c in commands] + [q_final])
         step_changes = np.diff(q, n=2, axis=0)
@@ -176,23 +200,30 @@ class TestPenControllerMotionLimits(unittest.TestCase):
                 f"{situation} : le pas de {bad[1]} change de {bad[2]:+.4f} rad entre deux "
                 f"commandes (n° {bad[0]}), soit {abs(bad[2]) / PERIOD**2:.0f} rad/s² à "
                 f"{COMMAND_RATE_HZ:.0f} Hz > {MAX_ACCELERATION:.0f} rad/s² "
-                f"(borne {bound:.4f} rad par pas)")
+                f"(borne {bound:.4f} rad par pas)"
+            )
 
     # ------------------------------------------------------------------- tests
     def test_scenario_is_meaningful(self):
         # Sans grand saut entre A et B, les tests suivants ne vérifieraient rien.
         for name, q in (("A", self.q_a), ("B", self.q_b)):
             self.assertIsNotNone(q, f"point {name} inatteignable par le modèle inverse")
-            self.assertTrue(Q1_RANGE[0] <= q[0] <= Q1_RANGE[1]
-                            and Q4_RANGE[0] <= q[1] <= Q4_RANGE[1],
-                            f"point {name} hors débattements")
-        self.assertGreater(np.min(np.abs(self.q_b - self.q_a)), 0.5,
-                           "A et B trop proches : chaque moteur doit tourner d'au moins 0.5 rad")
+            self.assertTrue(
+                Q1_RANGE[0] <= q[0] <= Q1_RANGE[1] and Q4_RANGE[0] <= q[1] <= Q4_RANGE[1],
+                f"point {name} hors débattements",
+            )
+        self.assertGreater(
+            np.min(np.abs(self.q_b - self.q_a)),
+            0.5,
+            "A et B trop proches : chaque moteur doit tourner d'au moins 0.5 rad",
+        )
 
     def test_far_target_is_reached(self):
         # Limiter n'est pas refuser : la cible lointaine doit finir par être atteinte.
-        self.assertTrue(self.go_to(POINT_B, self.q_b),
-                        f"aucune commande n'a amené le robot en B {tuple(self.q_b)} en 5 s")
+        self.assertTrue(
+            self.go_to(POINT_B, self.q_b),
+            f"aucune commande n'a amené le robot en B {tuple(self.q_b)} en 5 s",
+        )
 
     def test_velocity_is_limited(self):
         commands = self.record((POINT_B, 3.0))
@@ -204,17 +235,23 @@ class TestPenControllerMotionLimits(unittest.TestCase):
             self.fail(
                 f"{bad[1]} bouge de {bad[2]:+.4f} rad entre deux commandes (n° {bad[0]}), "
                 f"soit {abs(bad[2]) / PERIOD:.1f} rad/s à {COMMAND_RATE_HZ:.0f} Hz "
-                f"> {MAX_VELOCITY:.1f} rad/s (borne {bound:.4f} rad par pas)")
+                f"> {MAX_VELOCITY:.1f} rad/s (borne {bound:.4f} rad par pas)"
+            )
         # La borne par pas n'a de sens que si les commandes ne sont pas plus rapprochées
         # que la cadence annoncée (marge large : l'heure de réception varie de quelques ms).
-        moving = [t for (t, c), (_, prev) in zip(commands[1:], commands[:-1])
-                  if np.max(np.abs(c - prev)) > 0.0]
+        moving = [
+            t
+            for (t, c), (_, prev) in zip(commands[1:], commands[:-1])
+            if np.max(np.abs(c - prev)) > 0.0
+        ]
         if len(moving) >= 10:
             mean_period = (moving[-1] - moving[0]) / (len(moving) - 1)
             self.assertGreater(
-                mean_period, 0.5 * PERIOD,
+                mean_period,
+                0.5 * PERIOD,
                 f"commandes toutes les {mean_period * 1000:.1f} ms pendant le mouvement, "
-                f"plus vite que la cadence annoncée ({PERIOD * 1000:.0f} ms)")
+                f"plus vite que la cadence annoncée ({PERIOD * 1000:.0f} ms)",
+            )
 
     def test_acceleration_is_limited_on_start_and_stop(self):
         commands = self.record((POINT_B, 3.0))

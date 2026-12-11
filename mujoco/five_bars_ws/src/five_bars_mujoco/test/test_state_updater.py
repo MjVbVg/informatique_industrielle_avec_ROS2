@@ -8,20 +8,21 @@ robot : c'est lui qui fera apparaître le robot réel dans RViz.
 Le test publie de faux états moteurs, comme le ferait ros2_control, et vérifie la sortie.
 Juge : chain_geometry.py (sommes de vecteurs), indépendant de FiveBarsSim.
 """
+
 import math
 import time
 import unittest
 
+from builtin_interfaces.msg import Time
+from chain_geometry import as_dict, closure_gap, HOME_QPOS, pen_xy
+from five_bars_mujoco import topics
+from geometry_msgs.msg import PointStamped
 import launch
 import launch_ros.actions
 import launch_testing.actions
 import numpy as np
 import pytest
 import rclpy
-from builtin_interfaces.msg import Time
-from chain_geometry import HOME_QPOS, as_dict, closure_gap, pen_xy
-from five_bars_mujoco import topics
-from geometry_msgs.msg import PointStamped
 from sensor_msgs.msg import JointState
 
 # (q1, q4) en rad : départ, puis des configurations atteignables proches les unes des autres
@@ -56,16 +57,21 @@ class TestStateUpdater(unittest.TestCase):
         self.node = rclpy.create_node("test_state_updater")
         self.outputs, self.pens = [], []
         self.node.create_subscription(
-            JointState, topics.FULL_JOINT_STATES_TOPIC, self.outputs.append, 10)
+            JointState, topics.FULL_JOINT_STATES_TOPIC, self.outputs.append, 10
+        )
         self.node.create_subscription(PointStamped, topics.PEN_TOPIC, self.pens.append, 10)
         self.input_pub = self.node.create_publisher(JointState, topics.JSB_STATE_TOPIC, 10)
         end = time.time() + 10.0
         while time.time() < end and (
-                self.input_pub.get_subscription_count() == 0
-                or self.node.count_publishers(topics.FULL_JOINT_STATES_TOPIC) == 0):
+            self.input_pub.get_subscription_count() == 0
+            or self.node.count_publishers(topics.FULL_JOINT_STATES_TOPIC) == 0
+        ):
             rclpy.spin_once(self.node, timeout_sec=0.1)
-        self.assertGreater(self.input_pub.get_subscription_count(), 0,
-                           f"state_updater ne s'est pas abonné à {topics.JSB_STATE_TOPIC}")
+        self.assertGreater(
+            self.input_pub.get_subscription_count(),
+            0,
+            f"state_updater ne s'est pas abonné à {topics.JSB_STATE_TOPIC}",
+        )
         # Chaque test part de la configuration de départ.
         self.assertIsNotNone(self.update(*CONFIGS[0]), "pas de réponse pour la configuration home")
 
@@ -89,9 +95,12 @@ class TestStateUpdater(unittest.TestCase):
             stop = time.time() + 0.05
             while time.time() < stop:
                 rclpy.spin_once(self.node, timeout_sec=0.01)
-            matching = [m for m in self.outputs
-                        if math.isclose(as_dict(m).get("joint_q1", math.nan), q1, abs_tol=1e-12)
-                        and math.isclose(as_dict(m).get("joint_q4", math.nan), q4, abs_tol=1e-12)]
+            matching = [
+                m
+                for m in self.outputs
+                if math.isclose(as_dict(m).get("joint_q1", math.nan), q1, abs_tol=1e-12)
+                and math.isclose(as_dict(m).get("joint_q4", math.nan), q4, abs_tol=1e-12)
+            ]
             if matching:
                 return matching[-1]
         return None
@@ -133,15 +142,19 @@ class TestStateUpdater(unittest.TestCase):
             self.assertTrue(self.pens, f"aucune position de stylo pour ({q1}, {q4})")
             pen = self.pens[-1]
             self.assertEqual(pen.header.frame_id, topics.BASE_FRAME)
-            np.testing.assert_allclose([pen.point.x, pen.point.y], pen_xy(as_dict(out)), atol=1e-9,
-                                       err_msg=f"({q1}, {q4}) : stylo publié ≠ chaîne gauche")
+            np.testing.assert_allclose(
+                [pen.point.x, pen.point.y],
+                pen_xy(as_dict(out)),
+                atol=1e-9,
+                err_msg=f"({q1}, {q4}) : stylo publié ≠ chaîne gauche",
+            )
 
     def test_passive_velocities_match_finite_differences(self):
         # Vitesses moteurs (dq1, dq4) : la vitesse publiée d'un pivot passif doit être la
         # dérivée de son angle, estimée en avançant les moteurs de (dq1, dq4) * h.
         q1, q4 = CONFIGS[2]
         dq1, dq4 = 0.8, -0.5  # rad/s
-        h = 1e-4              # s
+        h = 1e-4  # s
         before = self.update(q1, q4, dq1, dq4)
         after = self.update(q1 + dq1 * h, q4 + dq4 * h, dq1, dq4)
         self.assertIsNotNone(before)
@@ -149,9 +162,13 @@ class TestStateUpdater(unittest.TestCase):
         vel = dict(zip(before.name, before.velocity))
         for joint in ("joint_A2", "joint_A4"):
             estimate = (as_dict(after)[joint] - as_dict(before)[joint]) / h
-            self.assertAlmostEqual(vel[joint], estimate, delta=1e-3 * max(1.0, abs(estimate)),
-                                   msg=f"{joint} : vitesse publiée {vel[joint]:.5f} rad/s, "
-                                       f"différence finie {estimate:.5f} rad/s")
+            self.assertAlmostEqual(
+                vel[joint],
+                estimate,
+                delta=1e-3 * max(1.0, abs(estimate)),
+                msg=f"{joint} : vitesse publiée {vel[joint]:.5f} rad/s, "
+                f"différence finie {estimate:.5f} rad/s",
+            )
         self.assertAlmostEqual(vel["joint_q1"], dq1)
         self.assertAlmostEqual(vel["joint_q4"], dq4)
 

@@ -6,12 +6,13 @@ draw.launch.py et write.launch.py : les tests vérifient le robot tel qu'il est 
 Le juge d'atteignabilité est le modèle géométrique inverse Python (five_bars_kinematics),
 validé contre MuJoCo par les tests du paquet five_bars_kinematics.
 """
+
 import math
 import os
 
-import yaml
 from ament_index_python.packages import get_package_share_directory
-from five_bars_kinematics.kinematics import Geometry, forward_kinematics, inverse_kinematics
+from five_bars_kinematics.kinematics import forward_kinematics, Geometry, inverse_kinematics
+import yaml
 
 GEOMETRY_KEYS = ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")
 
@@ -39,12 +40,15 @@ DRAWER = load_yaml("five_bars_control", "config", "drawer.yaml")["drawer"]["ros_
 
 
 def waypoints(points):
-    """[x, y, stylo, ...] (mm) -> [((x, y) en mm, stylo baissé ?), ...]"""
+    """Convertit [x, y, stylo, ...] (mm) en [((x, y) en mm, stylo baissé ?), ...]."""
     return [((points[i], points[i + 1]), points[i + 2] > 0.5) for i in range(0, len(points), 3)]
 
 
 def joint_target(x, y):
-    """Angles (q1, q4) que pen_controller doit envoyer pour (x, y) en m, ou None s'il doit refuser."""
+    """Renvoie les angles (q1, q4) attendus de pen_controller pour (x, y) en m.
+
+    None si pen_controller doit refuser le point.
+    """
     q = inverse_kinematics(x, y, GEOMETRY)
     if q is None:
         return None
@@ -56,8 +60,14 @@ def joint_target(x, y):
 def pen_controller_parameters():
     """Les paramètres que write.launch.py / draw.launch.py donnent à pen_controller."""
     params = {f"geometry.{k}": getattr(GEOMETRY, k) for k in GEOMETRY_KEYS}
-    params.update({"limits.q1_min": Q1_RANGE[0], "limits.q1_max": Q1_RANGE[1],
-                   "limits.q4_min": Q4_RANGE[0], "limits.q4_max": Q4_RANGE[1]})
+    params.update(
+        {
+            "limits.q1_min": Q1_RANGE[0],
+            "limits.q1_max": Q1_RANGE[1],
+            "limits.q4_min": Q4_RANGE[0],
+            "limits.q4_max": Q4_RANGE[1],
+        }
+    )
     return params
 
 

@@ -21,11 +21,15 @@ Hypothèses du juge (à connaître pour interpréter un échec) :
     se chevauchent toujours au niveau du pivot ;
   * le bâti et les butées ne sont pas pris en compte (seulement les bras entre eux).
 """
+
+from dataclasses import asdict
 import math
 import time
 import unittest
-from dataclasses import asdict
 
+from five_bars_kinematics import Geometry, inverse_kinematics
+from five_bars_mujoco.sim import default_model_path, FiveBarsGeometry
+from geometry_msgs.msg import Point
 import launch
 import launch_ros.actions
 import launch_testing.actions
@@ -33,9 +37,6 @@ import mujoco
 import numpy as np
 import pytest
 import rclpy
-from five_bars_kinematics import Geometry, inverse_kinematics
-from five_bars_mujoco.sim import FiveBarsGeometry, default_model_path
-from geometry_msgs.msg import Point
 from std_msgs.msg import Float64MultiArray
 
 COMMAND_TOPIC = "/forward_position_controller/commands"
@@ -67,8 +68,10 @@ class ArmCollisionOracle:
         m = self.model
         self.geometry = FiveBarsGeometry.from_model(m)
         self._arm_of_body = {m.body(b).id: b for b in ARMS}
-        self._qadr = {j: int(m.jnt_qposadr[m.joint(j).id])
-                      for j in ("joint_q1", "joint_A2", "joint_q4", "joint_A4")}
+        self._qadr = {
+            j: int(m.jnt_qposadr[m.joint(j).id])
+            for j in ("joint_q1", "joint_A2", "joint_q4", "joint_A4")
+        }
         self._pen = m.site("pen_tip").id
         self._a3_link2 = m.site("A3_link2").id
         self._a3_link3 = m.site("A3_link3").id
@@ -123,8 +126,10 @@ class ArmCollisionOracle:
                 q = inverse_kinematics(x, y, geometry)
                 if q is None:
                     continue
-                if not (self.q1_range[0] <= q[0] <= self.q1_range[1]
-                        and self.q4_range[0] <= q[1] <= self.q4_range[1]):
+                if not (
+                    self.q1_range[0] <= q[0] <= self.q1_range[1]
+                    and self.q4_range[0] <= q[1] <= self.q4_range[1]
+                ):
                     continue
                 if not self.place(x, y, *q):
                     misplaced.append((x, y))
@@ -136,7 +141,8 @@ class ArmCollisionOracle:
                     free.append((x, y))
         assert not misplaced, (
             f"{len(misplaced)} configuration(s) du modèle inverse impossibles à reproduire dans "
-            f"MuJoCo (ex. {misplaced[:3]}) : le juge n'est pas fiable.")
+            f"MuJoCo (ex. {misplaced[:3]}) : le juge n'est pas fiable."
+        )
         return colliding, free
 
 
@@ -144,23 +150,34 @@ ORACLE = ArmCollisionOracle()
 
 
 def pen_controller_parameters():
-    """Géométrie et débattements lus dans le modèle MuJoCo : le nœud testé et le juge
-    parlent ainsi forcément du même robot (même principe que les tests du cours)."""
+    """Lit géométrie et débattements dans le modèle MuJoCo.
+
+    Le nœud testé et le juge parlent ainsi forcément du même robot (même principe que les
+    tests du cours).
+    """
     g = ORACLE.geometry
-    params = {f"geometry.{k}": float(getattr(g, k))
-              for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")}
-    params.update({
-        "limits.q1_min": ORACLE.q1_range[0], "limits.q1_max": ORACLE.q1_range[1],
-        "limits.q4_min": ORACLE.q4_range[0], "limits.q4_max": ORACLE.q4_range[1],
-    })
+    params = {
+        f"geometry.{k}": float(getattr(g, k))
+        for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")
+    }
+    params.update(
+        {
+            "limits.q1_min": ORACLE.q1_range[0],
+            "limits.q1_max": ORACLE.q1_range[1],
+            "limits.q4_min": ORACLE.q4_range[0],
+            "limits.q4_max": ORACLE.q4_range[1],
+        }
+    )
     return params
 
 
 @pytest.mark.launch_test
 def generate_test_description():
     pen_controller = launch_ros.actions.Node(
-        package="five_bars_control", executable="pen_controller",
-        parameters=[pen_controller_parameters()])
+        package="five_bars_control",
+        executable="pen_controller",
+        parameters=[pen_controller_parameters()],
+    )
     return launch.LaunchDescription([pen_controller, launch_testing.actions.ReadyToTest()])
 
 
@@ -178,18 +195,25 @@ class TestPenControllerCollisions(unittest.TestCase):
     def setUp(self):
         self.node = rclpy.create_node("test_pen_controller_collisions")
         self.commands = []
-        self.node.create_subscription(
-            Float64MultiArray, COMMAND_TOPIC, self.commands.append, 10)
+        self.node.create_subscription(Float64MultiArray, COMMAND_TOPIC, self.commands.append, 10)
         self.target_pub = self.node.create_publisher(Point, "/pen_target", 10)
         # Attendre que pen_controller soit connecté dans les deux sens (10 s maximum).
         end = time.time() + 10.0
-        while time.time() < end and (self.target_pub.get_subscription_count() == 0
-                                     or self.node.count_publishers(COMMAND_TOPIC) == 0):
+        while time.time() < end and (
+            self.target_pub.get_subscription_count() == 0
+            or self.node.count_publishers(COMMAND_TOPIC) == 0
+        ):
             rclpy.spin_once(self.node, timeout_sec=0.1)
-        self.assertGreater(self.target_pub.get_subscription_count(), 0,
-                           "pen_controller ne s'est pas abonné à /pen_target")
-        self.assertGreater(self.node.count_publishers(COMMAND_TOPIC), 0,
-                           f"pen_controller ne publie pas sur {COMMAND_TOPIC}")
+        self.assertGreater(
+            self.target_pub.get_subscription_count(),
+            0,
+            "pen_controller ne s'est pas abonné à /pen_target",
+        )
+        self.assertGreater(
+            self.node.count_publishers(COMMAND_TOPIC),
+            0,
+            f"pen_controller ne publie pas sur {COMMAND_TOPIC}",
+        )
 
     def tearDown(self):
         self.node.destroy_node()
@@ -206,15 +230,19 @@ class TestPenControllerCollisions(unittest.TestCase):
     def test_survey_finds_colliding_points(self):
         # Sans point en collision, le test suivant passerait sans rien vérifier.
         self.assertGreater(
-            len(self.colliding), 0,
-            "aucun point atteignable en collision trouvé : la géométrie a-t-elle changé ?")
+            len(self.colliding),
+            0,
+            "aucun point atteignable en collision trouvé : la géométrie a-t-elle changé ?",
+        )
 
     def test_free_point_is_accepted(self):
         # Témoin : pen_controller n'a pas le droit de tout refuser.
         home = (0.07345, 0.20220)
         x, y = min(self.free, key=lambda p: math.hypot(p[0] - home[0], p[1] - home[1]))
-        self.assertTrue(self.send(x, y, duration=2.0),
-                        f"aucune commande pour le point libre ({x:.3f}, {y:.3f}) m")
+        self.assertTrue(
+            self.send(x, y, duration=2.0),
+            f"aucune commande pour le point libre ({x:.3f}, {y:.3f}) m",
+        )
 
     def test_colliding_points_send_no_command(self):
         accepted = []
@@ -222,8 +250,11 @@ class TestPenControllerCollisions(unittest.TestCase):
             if self.send(x, y):
                 accepted.append(
                     f"  ({x:.3f}, {y:.3f}) m -> q1={math.degrees(q1):.1f}°, "
-                    f"q4={math.degrees(q4):.1f}°, contact {', '.join('-'.join(p) for p in pairs)}")
+                    f"q4={math.degrees(q4):.1f}°, contact {', '.join('-'.join(p) for p in pairs)}"
+                )
         self.assertEqual(
-            accepted, [],
+            accepted,
+            [],
             f"pen_controller a envoyé une commande pour {len(accepted)} point(s) en collision "
-            f"sur {len(self.colliding)} :\n" + "\n".join(accepted))
+            f"sur {len(self.colliding)} :\n" + "\n".join(accepted),
+        )

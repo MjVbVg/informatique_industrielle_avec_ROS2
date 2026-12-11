@@ -1,5 +1,6 @@
-"""Tests de l'URDF du robot (urdf/five_bars.urdf.xacro), celui qu'utilisent robot_state_publisher
-et RViz, en simulation comme sur le vrai robot.
+"""Tests de l'URDF du robot (urdf/five_bars.urdf.xacro).
+
+C'est l'URDF qu'utilisent robot_state_publisher et RViz, en simulation comme sur le vrai robot.
 
 Le test génère l'URDF avec xacro (comme les launch), puis calcule lui-même la position des
 repères en enchaînant les transformations des liaisons, comme le fait robot_state_publisher.
@@ -9,14 +10,15 @@ Juges :
     pour les angles passifs et la position du stylo. five_bars_kinematics n'est pas utilisé :
     il dépend déjà de ce paquet pour ses propres tests (dépendance circulaire sinon).
 """
+
 import math
 import os
 import xml.etree.ElementTree as ET
 
+from ament_index_python.packages import get_package_share_directory
 import numpy as np
 import pytest
 import yaml
-from ament_index_python.packages import get_package_share_directory
 
 SHARE = get_package_share_directory("five_bars_description")
 with open(os.path.join(SHARE, "config", "geometry.yaml")) as _f:
@@ -28,6 +30,7 @@ MOTORS, PASSIVE = ("joint_q1", "joint_q4"), ("joint_A2", "joint_A4")
 @pytest.fixture(scope="module")
 def urdf():
     import xacro
+
     doc = xacro.process_file(os.path.join(SHARE, "urdf", "five_bars.urdf.xacro"))
     return ET.fromstring(doc.toxml())
 
@@ -42,7 +45,10 @@ def floats(text):
 
 # ------------------------------------------------------------ cinématique de l'URDF
 def joint_transform(joint, q):
-    """Transformation parent -> enfant d'une liaison URDF (origin xyz/rpy puis rotation q autour de axis)."""
+    """Renvoie la transformation parent -> enfant d'une liaison URDF.
+
+    origin (xyz, rpy), puis rotation de q autour de axis.
+    """
     origin = joint.find("origin")
     xyz = floats(origin.get("xyz", "0 0 0")) if origin is not None else [0.0, 0.0, 0.0]
     rpy = floats(origin.get("rpy", "0 0 0")) if origin is not None else [0.0, 0.0, 0.0]
@@ -85,15 +91,15 @@ def frame(urdf, link, q):
 
 # ------------------------------------------------------------ angles passifs (juge)
 def closed_chain(q1, q4, branch):
-    """(A2, A3, A4) dans le plan, par intersection de cercles, ou None si la chaîne ne ferme pas."""
+    """Place (A2, A3, A4) dans le plan par intersection de cercles (None si impossible)."""
     a2 = np.array([G["l1"] * math.cos(q1), G["l1"] * math.sin(q1)])
     a4 = np.array([G["l0"] + G["l4"] * math.cos(q4), G["l4"] * math.sin(q4)])
     d = np.linalg.norm(a4 - a2)
     if d > G["l2"] + G["l3"] or d < abs(G["l2"] - G["l3"]):
         return None
     u = (a4 - a2) / d
-    along = (G["l2"] ** 2 - G["l3"] ** 2 + d ** 2) / (2 * d)
-    h = math.sqrt(max(G["l2"] ** 2 - along ** 2, 0.0))
+    along = (G["l2"] ** 2 - G["l3"] ** 2 + d**2) / (2 * d)
+    h = math.sqrt(max(G["l2"] ** 2 - along**2, 0.0))
     a3 = a2 + along * u + branch * h * np.array([-u[1], u[0]])
     return a2, a3, a4
 
@@ -127,7 +133,7 @@ def pen_position(q1, q4, branch):
 
 
 def configurations():
-    """Configurations (q1, q4) dans les débattements où la chaîne se ferme."""
+    """Renvoie les (q1, q4) des débattements pour lesquels la chaîne se ferme."""
     out = []
     for q1 in np.linspace(*LIM["q1"], 7):
         for q4 in np.linspace(*LIM["q4"], 7):
@@ -150,15 +156,20 @@ def test_joint_types_and_axes(urdf):
     for name in PASSIVE:
         assert js[name].get("type") == "continuous", f"{name} : pivot passif libre"
     for name in MOTORS + PASSIVE:
-        assert floats(js[name].find("axis").get("xyz")) == [0.0, 0.0, 1.0], f"{name} : axe z0 (mécanisme plan)"
+        assert floats(js[name].find("axis").get("xyz")) == [
+            0.0,
+            0.0,
+            1.0,
+        ], f"{name} : axe z0 (mécanisme plan)"
 
 
 def test_motor_limits_match_geometry_yaml(urdf):
     js = joints(urdf)
     for name, key in (("joint_q1", "q1"), ("joint_q4", "q4")):
         limit = js[name].find("limit")
-        assert (float(limit.get("lower")), float(limit.get("upper"))) == pytest.approx(tuple(LIM[key])), \
-            f"débattements de {name} dans l'URDF ≠ geometry.yaml"
+        assert (float(limit.get("lower")), float(limit.get("upper"))) == pytest.approx(
+            tuple(LIM[key])
+        ), f"débattements de {name} dans l'URDF ≠ geometry.yaml"
 
 
 def test_ros2_control_drives_only_the_motors(urdf):
@@ -169,23 +180,41 @@ def test_ros2_control_drives_only_the_motors(urdf):
     for name, key in (("joint_q1", "q1"), ("joint_q4", "q4")):
         j = rc_joints[name]
         assert [c.get("name") for c in j.findall("command_interface")] == ["position"]
-        assert {s.get("name") for s in j.findall("state_interface")} == {"position", "velocity", "effort"}
-        params = {p.get("name"): float(p.text) for p in j.find("command_interface").findall("param")}
-        assert (params["min"], params["max"]) == pytest.approx(tuple(LIM[key])), \
-            f"bornes de commande ros2_control de {name} ≠ geometry.yaml"
+        assert {s.get("name") for s in j.findall("state_interface")} == {
+            "position",
+            "velocity",
+            "effort",
+        }
+        params = {
+            p.get("name"): float(p.text) for p in j.find("command_interface").findall("param")
+        }
+        assert (params["min"], params["max"]) == pytest.approx(
+            tuple(LIM[key])
+        ), f"bornes de commande ros2_control de {name} ≠ geometry.yaml"
 
 
 def test_ros2_control_starts_at_reference_configuration(urdf):
     for j in urdf.find("ros2_control").findall("joint"):
-        init = next(s for s in j.findall("state_interface") if s.get("name") == "position").find("param")
+        init = next(s for s in j.findall("state_interface") if s.get("name") == "position").find(
+            "param"
+        )
         key = "q1" if j.get("name") == "joint_q1" else "q4"
-        assert float(init.text) == pytest.approx(REF[key], abs=1e-6), f"{j.get('name')} : position initiale ≠ home"
+        assert float(init.text) == pytest.approx(
+            REF[key], abs=1e-6
+        ), f"{j.get('name')} : position initiale ≠ home"
 
 
 def test_reference_configuration_closes_the_chain(urdf):
-    q = {"joint_q1": REF["q1"], "joint_q4": REF["q4"], "joint_A2": REF["joint_A2"], "joint_A4": REF["joint_A4"]}
+    q = {
+        "joint_q1": REF["q1"],
+        "joint_q4": REF["q4"],
+        "joint_A2": REF["joint_A2"],
+        "joint_A4": REF["joint_A4"],
+    }
     gap = np.linalg.norm(frame(urdf, "A3_link2", q)[:2] - frame(urdf, "A3_link3", q)[:2])
-    assert gap < 1e-3, f"configuration home de geometry.yaml : A3 gauche et droit à {gap * 1e3:.3f} mm"
+    assert (
+        gap < 1e-3
+    ), f"configuration home de geometry.yaml : A3 gauche et droit à {gap * 1e3:.3f} mm"
 
 
 def test_chain_closes_over_the_workspace(urdf):
@@ -196,7 +225,9 @@ def test_chain_closes_over_the_workspace(urdf):
         a2, a4 = passive_angles(q1, q4, branch)
         q = {"joint_q1": q1, "joint_q4": q4, "joint_A2": a2, "joint_A4": a4}
         gap = np.linalg.norm(frame(urdf, "A3_link2", q)[:2] - frame(urdf, "A3_link3", q)[:2])
-        assert gap < 1e-9, f"(q1, q4) = ({q1:.3f}, {q4:.3f}) : A3 gauche et droit à {gap * 1e3:.6f} mm dans l'URDF"
+        assert (
+            gap < 1e-9
+        ), f"(q1, q4) = ({q1:.3f}, {q4:.3f}) : A3 gauche et droit à {gap * 1e3:.6f} mm dans l'URDF"
 
 
 def test_pen_tip_is_where_the_pen_is(urdf):
@@ -207,6 +238,7 @@ def test_pen_tip_is_where_the_pen_is(urdf):
         q = {"joint_q1": q1, "joint_q4": q4, "joint_A2": a2, "joint_A4": a4}
         pen = frame(urdf, "pen_tip", q)
         expected = pen_position(q1, q4, branch)
-        assert pen[:2] == pytest.approx(expected, abs=1e-9), \
-            f"(q1, q4) = ({q1:.3f}, {q4:.3f}) : pen_tip URDF {pen[:2]} ≠ stylo attendu {expected}"
+        assert pen[:2] == pytest.approx(
+            expected, abs=1e-9
+        ), f"(q1, q4) = ({q1:.3f}, {q4:.3f}) : pen_tip URDF {pen[:2]} ≠ stylo attendu {expected}"
         assert pen[2] == pytest.approx(G["pen_z"]), "hauteur de la pointe ≠ pen_z"
