@@ -83,7 +83,9 @@ fi
 if [[ -e /dev/dri ]]; then
   DOCKER_ARGS+=(--device /dev/dri)   # GPU acceleration for the viewer (Intel/AMD)
 fi
-
+for dev in /dev/ttyUSB* /dev/ttyACM*; do
+  [[ -e "$dev" ]] && DOCKER_ARGS+=(--device "$dev")
+done
 # A second docker/start.sh opens a new shell in the container that is already running.
 if docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   echo ">>> Container $CONTAINER is already running: opening another shell in it."

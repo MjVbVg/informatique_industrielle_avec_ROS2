@@ -8,6 +8,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(five_bars_kinematics REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -29,6 +30,15 @@ target_link_libraries(drawer
   rclcpp::rclcpp
   ${geometry_msgs_TARGETS})
 
+# --- Nœud writer : suit une liste de points (écrire INSA) ---
+add_executable(writer src/writer.cpp)
+target_compile_features(writer PUBLIC cxx_std_17)
+target_link_libraries(writer
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${std_msgs_TARGETS}
+  ${sensor_msgs_TARGETS})
+
 # --- Nœud pen_trace : tracé du stylo dans RViz ---
 add_executable(pen_trace src/pen_trace.cpp)
 target_compile_features(pen_trace PUBLIC cxx_std_17)
@@ -38,7 +48,12 @@ target_link_libraries(pen_trace
   ${geometry_msgs_TARGETS}
   ${visualization_msgs_TARGETS})
 
-install(TARGETS pen_controller drawer pen_trace DESTINATION lib/${PROJECT_NAME})
-install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+install(TARGETS pen_controller drawer pen_trace writer DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY launch config rviz DESTINATION share/${PROJECT_NAME})
 
+# --- Tests ---
+if(BUILD_TESTING)
+  find_package(launch_testing_ament_cmake REQUIRED)
+  add_launch_test(test/test_pen_controller.py TIMEOUT 60)
+endif()
 ament_package()

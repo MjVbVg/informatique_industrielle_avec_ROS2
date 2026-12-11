@@ -18,7 +18,8 @@
   <depend>std_msgs</depend>
 
   <test_depend>ament_lint_auto</test_depend>
-
+  <exec_depend>dynamixel_sdk</exec_depend>
+  <exec_depend>python3-serial</exec_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>
