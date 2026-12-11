@@ -59,5 +59,22 @@ if(BUILD_TESTING)
   add_launch_test(test/test_pen_controller_collisions.py TIMEOUT 120)
   # Saut de cible lointain -> vitesse et accélération des moteurs limitées, cible atteinte
   add_launch_test(test/test_pen_controller_motion_limits.py TIMEOUT 90)
+  # Les tests suivants importent test/project_config.py
+  set(_test_helpers ${CMAKE_CURRENT_SOURCE_DIR}/test)
+  # Code existant : angles envoyés, refus hors débattements, valeurs par défaut = geometry.yaml
+  add_launch_test(test/test_pen_controller_commands.py TIMEOUT 90
+    APPEND_ENV PYTHONPATH=${_test_helpers})
+  # drawer : cercle de drawer.yaml (et valeurs par défaut) parcouru et atteignable
+  add_launch_test(test/test_drawer.py TIMEOUT 60
+    APPEND_ENV PYTHONPATH=${_test_helpers})
+  # writer : suit les points d'insa.yaml à la bonne vitesse, stylo levé/baissé
+  add_launch_test(test/test_writer.py TIMEOUT 120
+    APPEND_ENV PYTHONPATH=${_test_helpers})
+  # pen_trace : tracé RViz qui suit la TF du stylo
+  add_launch_test(test/test_pen_trace.py TIMEOUT 60
+    APPEND_ENV PYTHONPATH=${_test_helpers})
+  # Validation de bout en bout : write.launch.py écrit INSA dans la simulation MuJoCo
+  add_launch_test(test/test_write_insa_in_simulation.py TIMEOUT 180
+    APPEND_ENV PYTHONPATH=${_test_helpers})
 endif()
 ament_package()
