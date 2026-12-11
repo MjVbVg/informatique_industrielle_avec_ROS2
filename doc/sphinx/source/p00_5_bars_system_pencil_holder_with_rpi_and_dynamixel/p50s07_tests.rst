@@ -676,3 +676,177 @@ aussi respecter l'accélération maximale (freiner avant de repartir).
 .. code-block:: text
 
    AssertionError: demi-tour A -> B -> A : le pas de q1 change de +1.1335 rad entre deux commandes (n° 0), soit 11335 rad/s² à 100 Hz > 30 rad/s² (borne 0.0030 rad par pas)
+
+
+***************
+Tests de style
+***************
+
+Les tests précédents vérifient que le code **fonctionne**. Les tests de style ne lancent pas
+le code : ils **lisent les fichiers source** et signalent ce qui ne respecte pas les conventions
+de ROS 2 (présentation, imports, docstrings…) ou ressemble à un bug (cppcheck).
+
+Ils sont fournis par ROS 2 (paquets ``ament_lint``) et activés dans **tous les paquets** du projet :
+
+* paquets C++/CMake : ``ament_lint_auto`` dans ``CMakeLists.txt`` (bloc ``if(BUILD_TESTING)``)
+  et ``package.xml`` (``<test_depend>ament_lint_auto</test_depend>``,
+  ``<test_depend>ament_lint_common</test_depend>``) ;
+* paquet Python ``five_bars_mujoco`` : fichiers ``test/test_flake8.py`` et ``test/test_pep257.py``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 52 30
+
+   * - Outil
+     - Ce qu'il vérifie
+     - État actuel
+   * - ``flake8``
+     - Python : longueur des lignes (99 caractères), ordre des imports, imports ou variables
+       inutilisés, espaces, docstrings
+     - échoue dans les 6 paquets (code du projet)
+   * - ``pep257``
+     - Python : format des docstrings
+     - échoue dans ``five_bars_mujoco`` (2 erreurs)
+   * - ``cpplint``
+     - C++ : règles de style de Google (lignes, espaces, ``namespace``, gardes d'en-tête)
+     - échoue dans les 3 paquets C++
+   * - ``cppcheck``
+     - C++ : bugs probables (dépassement de tableau, variable non initialisée, fuite mémoire…)
+     - **passe** : aucun bug détecté
+   * - ``xmllint``
+     - ``package.xml`` et fichiers XML conformes à leur schéma
+     - **passe**
+   * - ``lint_cmake``
+     - style des ``CMakeLists.txt`` et fichiers ``.cmake``
+     - échoue dans ``five_bars_kinematics`` (``cmake/FindMuJoCo.cmake``)
+
+Les fichiers de test ajoutés au projet passent tous les tests de style. Les échecs restants
+sont dans le code existant : ils ne changent rien au fonctionnement du robot, il suffit de
+corriger la présentation des fichiers concernés.
+
+Pour les lancer seuls, dans le conteneur :
+
+.. code-block:: bash
+
+   cd /ws
+   colcon build --symlink-install
+   colcon test --ctest-args -L linter --pytest-args -m linter
+   colcon test-result --verbose
+
+ou un outil sur un fichier, pour voir directement les erreurs :
+
+.. code-block:: bash
+
+   cd /ws/src
+   ament_flake8 --config /ws/ament_flake8.ini five_bars_control/launch/draw.launch.py
+   ament_cpplint --filters=-legal/copyright five_bars_control/src/writer.cpp
+
+
+Règles adaptées au projet
+=========================
+
+Certaines règles de ROS 2 sont de pures **conventions de présentation** que le projet a fait
+d'autres choix. Elles sont désactivées, pour que les tests signalent les vrais écarts au lieu
+de les noyer (plus de 1 200 erreurs avant réglage, presque toutes dues aux guillemets) :
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Règle désactivée
+     - Raison
+   * - flake8 ``Q000`` (guillemets)
+     - ROS 2 impose ``'...'`` ; le projet écrit ``"..."`` partout. Configuration commune dans
+       ``five_bars_ws/ament_flake8.ini`` (celle de ROS 2 + ``Q000``).
+   * - pep257 ``D213``
+     - ROS 2 veut le résumé d'une docstring sur la deuxième ligne ; le projet le met sur la
+       première (le plus courant en Python).
+   * - ``copyright`` (et ``legal/copyright`` de cpplint)
+     - vérifie un en-tête de licence en haut de chaque fichier : aucun fichier n'en a.
+   * - ``uncrustify``
+     - reformate tout le C++ selon un modèle strict ; redondant avec cpplint.
+
+À l'inverse, ``cppcheck`` est **activé** alors que ROS 2 le désactive par défaut pour les
+versions 2.x (trop lentes sur les gros projets) : le projet est petit, et c'est l'outil qui
+trouve de vrais bugs.
+
+
+Exemples d'échecs
+=================
+
+``flake8``
+----------
+
+**Échec actuel** (``five_bars_control/launch/draw.launch.py``) :
+
+.. code-block:: text
+
+   five_bars_control/launch/draw.launch.py:13:1: I100 Import statements are in the wrong order. 'from ament_index_python.packages import get_package_share_directory' should be before 'import yaml'
+   five_bars_control/launch/draw.launch.py:24:100: E501 line too long (104 > 99 characters)
+
+``I100`` : les imports doivent être rangés (bibliothèque standard, puis les autres, par ordre
+alphabétique). ``E501`` : ligne de plus de 99 caractères.
+
+``pep257``
+----------
+
+**Échec actuel** (``five_bars_mujoco/five_bars_mujoco/sim.py``) :
+
+.. code-block:: text
+
+   ./five_bars_mujoco/sim.py:178 in public method `settle`: D401: First line should be in imperative mood (perhaps 'Simulate', not 'Simulation')
+
+La première ligne d'une docstring doit être un verbe à l'impératif (« Simule… »), pas un nom.
+
+``cpplint``
+-----------
+
+**Échec actuel** (``five_bars_control/src/writer.cpp`` et ``five_bars_kinematics/src/kinematics.cpp``) :
+
+.. code-block:: text
+
+   /ws/src/five_bars_control/src/writer.cpp:117:  Could not find a newline character at the end of the file.  [whitespace/ending_newline] [5]
+   /ws/src/five_bars_kinematics/src/kinematics.cpp:120:  Namespace should be terminated with "// namespace five_bars_kinematics"  [readability/namespace] [5]
+
+``cppcheck``
+------------
+
+Passe sur le code actuel. **Erreur introduite** dans une copie de ``pen_controller.cpp`` :
+lecture en dehors d'un tableau de 2 éléments (les indices valides sont 0 et 1).
+
+.. code-block:: diff
+
+   +    double angles[2] = {q->q1, q->q4};
+        std_msgs::msg::Float64MultiArray cmd;
+   -    cmd.data = {q->q1, q->q4};
+   +    cmd.data = {angles[1], angles[2]};
+
+**Échec obtenu** : le bug est trouvé sans même compiler ni lancer le nœud.
+
+.. code-block:: text
+
+   [/tmp/lintmut/src/pen_controller.cpp:77]: (error: arrayIndexOutOfBounds) Array 'angles[2]' accessed at index 2, which is out of bounds.
+
+``xmllint``
+-----------
+
+Passe sur le code actuel. **Erreur introduite** dans une copie du ``package.xml`` de
+``five_bars_control`` : une dépendance ajoutée **après** la balise ``<export>``, au lieu d'avant.
+
+**Échec obtenu** :
+
+.. code-block:: text
+
+   /tmp/lintmut/xml/package.xml:41: element test_depend: Schemas validity error : Element 'test_depend': This element is not expected.
+   /tmp/lintmut/xml/package.xml fails to validate
+
+``lint_cmake``
+--------------
+
+**Échec actuel** (``five_bars_kinematics/cmake/FindMuJoCo.cmake``) :
+
+.. code-block:: text
+
+   cmake/FindMuJoCo.cmake:0: Find modules should use uppercase names; consider using FindMUJOCO.cmake [convention/filename]
+   cmake/FindMuJoCo.cmake:37: Weird indentation; use 2 spaces [whitespace/indent]
+   cmake/FindMuJoCo.cmake:56: Weird variable passed to std args, should be MUJOCO not MuJoCo [package/stdargs]
