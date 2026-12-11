@@ -1,0 +1,77 @@
+// Dev Container du système 5 barres : VS Code travaille DANS le conteneur
+// (ROS 2 Jazzy + MuJoCo + gtest), avec tout five_bars_ws monté dans /ws.
+// Même image et mêmes options d'affichage que docker/start.sh.
+//
+// Utilisation : extension "Dev Containers", puis Ctrl+Shift+P > "Dev Containers: Reopen in Container".
+{
+  "name": "five_bars (ROS 2 Jazzy + MuJoCo)",
+  "build": {
+    "context": "..",
+    "dockerfile": "../docker/Dockerfile",
+    "target": "desktop"
+  },
+
+  // Tout l'espace de travail (src/, build/, install/, log/) est partagé avec ta machine.
+  "workspaceMount": "source=${localWorkspaceFolder},target=/ws,type=bind",
+  "workspaceFolder": "/ws",
+
+  // Utilisateur non-root (uid aligné sur le tien) : les fichiers créés depuis VS Code
+  // t'appartiennent sur ta machine, au lieu d'appartenir à root.
+  "remoteUser": "ubuntu",
+  "updateRemoteUserUID": true,
+
+  // Autorise les fenêtres du conteneur (MuJoCo, RViz, curseurs) sur ton écran.
+  "initializeCommand": "xhost +local:docker >/dev/null 2>&1 || true",
+  "runArgs": [
+    "--network=host",
+    "--ipc=host",
+    "--device=/dev/dri",
+    "--group-add=video",
+    // Accès au GPU (/dev/dri/renderD128) : gid du groupe "render" de ta machine.
+    // Il varie d'un PC à l'autre (`getent group render`) : exporte RENDER_GID si ce n'est pas 990.
+    "--group-add=${localEnv:RENDER_GID:990}"
+  ],
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "QT_X11_NO_MITSHM": "1",
+    "ROS_DOMAIN_ID": "${localEnv:ROS_DOMAIN_ID:0}"
+  },
+  // Modules Python de ROS 2 et du workspace, pour VS Code lui-même (Pylance) : son serveur
+  // ne passe pas par setup.bash (un terminal, lui, obtient le PYTHONPATH complet via
+  // `source install/setup.bash`). Passe par l'environnement plutôt que par
+  // python.analysis.extraPaths, que le .vscode/settings.json local écraserait.
+  "remoteEnv": {
+    "PYTHONPATH": "/ws/src/five_bars_mujoco:/ws/install/five_bars_kinematics/lib/python3.12/site-packages:/opt/ros/jazzy/lib/python3.12/site-packages"
+  },
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind",
+    // Raccourcis bash du cours (ros2_build_reldebug, ros2_test, ros2_view_tests...).
+    "source=${localWorkspaceFolder}/../../doc/sphinx/source/c02_first_ros2_project_pimped/resources/code/_.bashrc,target=/etc/ros2_aliases.bash,type=bind,readonly"
+  ],
+
+  // Une seule fois, à la création du conteneur : environnement ROS dans bash + première compilation.
+  "postCreateCommand": "bash .devcontainer/post_create.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-python.python",
+        "ranch-hand-robotics.rde-ros-2"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "ROS2.distro": "jazzy",
+        // Autocomplétion C++ : base de compilation fusionnée par post_create.sh.
+        "C_Cpp.default.compileCommands": "/ws/build/compile_commands.json",
+        "python.defaultInterpreterPath": "/usr/bin/python3",
+        // Rapports de tests lisibles (cf. cours, "Lancer les tests de ROS2 et les analyser").
+        "files.associations": {
+          "Test.xml": "log",
+          "*.xunit.xml": "log",
+          "*.gtest.xml": "log"
+        }
+      }
+    }
+  }
+}

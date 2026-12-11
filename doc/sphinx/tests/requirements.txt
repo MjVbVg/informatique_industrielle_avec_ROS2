@@ -1,0 +1,6 @@
+# Tests de la documentation (en plus de ../requirements.txt, nécessaire à la compilation).
+# Dictionnaire français : paquet système hunspell-fr (sudo apt install hunspell-fr).
+pytest
+pyyaml
+pyenchant
+sphinxcontrib-spelling

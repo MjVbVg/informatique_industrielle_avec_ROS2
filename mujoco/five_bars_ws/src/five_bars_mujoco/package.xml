@@ -19,6 +19,14 @@
   <!-- mujoco : installé par pip (voir docker/Dockerfile), pas de clé rosdep officielle -->
 
   <test_depend>python3-pytest</test_depend>
+  <!-- test_sim_node.py, test_state_updater.py : lancent les nœuds avec launch_testing -->
+  <test_depend>launch</test_depend>
+  <test_depend>launch_ros</test_depend>
+  <test_depend>launch_testing</test_depend>
+  <test_depend>builtin_interfaces</test_depend>
+  <!-- tests de style (test_flake8.py, test_pep257.py) -->
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

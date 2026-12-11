@@ -1,0 +1,118 @@
+# Tests du projet 5 barres, à chaque pull request et à chaque push sur rolling.
+#
+# Adapté du workflow du cours (doc/sphinx/source/c03_test_your_code/resources/code/five_bars/ci/ci.yml) :
+# ici le workspace ROS 2 est dans mujoco/five_bars_ws, pas à la racine du dépôt.
+#
+#   * job « tests »         : BLOQUANT. Compile le workspace dans l'image Docker du projet (étage
+#                             ci) et lance tous les tests de fonctionnement. C'est ce job qu'il faut
+#                             rendre obligatoire (Settings > Rules > Rulesets > Require status checks).
+#                             Les tests des fonctionnalités pas encore codées sont marqués
+#                             @expected_failure (five_bars_control/test/expected_failure.py) :
+#                             ils apparaissent « skipped » avec leur message d'échec.
+#   * étape « style »       : INDICATIVE. Tests de style ament_lint : le code existant a encore
+#                             des écarts de présentation ; le résultat est affiché sans bloquer.
+#   * job « documentation » : INDICATIF. Tests de doc/sphinx/tests (compilation, doc = code,
+#                             orthographe).
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [rolling]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Image Docker (ROS 2 Jazzy + MuJoCo + gtest) et compilation du workspace
+        uses: docker/build-push-action@v6
+        with:
+          context: mujoco/five_bars_ws
+          file: mujoco/five_bars_ws/docker/Dockerfile
+          target: ci
+          tags: five_bars:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Tests de fonctionnement (bloquants)
+        run: |
+          mkdir -p test_results/fonctionnement
+          docker run --rm -v "$PWD/test_results/fonctionnement:/ws/test_results" five_bars:ci bash -c '
+            colcon test --event-handlers console_direct+ --return-code-on-test-failure \
+              --ctest-args -LE linter --pytest-args -m "not linter"; ret=$?
+            colcon test-result --verbose
+            cp build/*/test_results/*/*.xml /ws/test_results/ 2>/dev/null || true
+            exit $ret'
+
+      - name: Tests de style (indicatifs)
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p test_results/style
+          ret=0
+          docker run --rm -v "$PWD/test_results/style:/ws/test_results" \
+            -v "$PWD/mujoco/five_bars_ws/ament_flake8.ini:/ws/ament_flake8.ini:ro" five_bars:ci bash -c '
+            colcon test --return-code-on-test-failure \
+              --ctest-args -L linter --pytest-args -m linter; ret=$?
+            colcon test-result --all | grep -v "0 failures" | tee /ws/test_results/resume.txt
+            cp build/*/test_results/*/*.xml /ws/test_results/ 2>/dev/null || true
+            exit $ret' || ret=$?
+          {
+            echo "### Tests de style (indicatifs)"
+            echo '```'
+            cat test_results/style/resume.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $ret
+
+      - name: Archive des résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test_results/
+
+  documentation:
+    name: documentation (indicatif)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances (Sphinx, correcteur, dictionnaire français)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq hunspell-fr libenchant-2-2
+          pip install -q -r doc/sphinx/requirements.txt -r doc/sphinx/tests/requirements.txt
+
+      - name: Tests de la documentation (indicatifs)
+        continue-on-error: true
+        run: |
+          ret=0
+          pytest doc/sphinx/tests -rfE --tb=line 2>&1 | tee doc_tests.txt || ret=$?
+          {
+            echo "### Tests de la documentation (indicatifs)"
+            echo '```'
+            grep -E "^(FAILED|ERROR)|passed|failed" doc_tests.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $ret

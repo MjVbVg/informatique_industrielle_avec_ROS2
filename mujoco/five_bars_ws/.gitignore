@@ -5,3 +5,5 @@ test_results/
 __pycache__/
 *.pyc
 .pytest_cache/
+# Réglages VS Code propres à chaque machine (chemins locaux, base de symboles)
+.vscode/

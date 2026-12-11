@@ -1,2 +1,4 @@
 doc/sphinx/.venv/
 doc/sphinx/build/
+# Base de symboles de l'extension C/C++ de VS Code (plus d'1 Go)
+**/.vscode/browse.vc.db*
