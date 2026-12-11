@@ -9,6 +9,10 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+# Le job pousse la doc compilée dans la branche gh-pages de ce dépôt : il doit pouvoir écrire.
+permissions:
+  contents: write
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "build"
@@ -37,7 +41,7 @@ jobs:
             cd ../..
       - name: Create commit
         run: |
-            git clone https://github.com/yguel/informatique_industrielle_avec_ROS2.git --branch gh-pages --single-branch gh-pages
+            git clone https://github.com/${{ github.repository }}.git --branch gh-pages --single-branch gh-pages
             mkdir -p gh-pages/docs/
             cp -r ./doc/sphinx/build/html/* gh-pages/
             cd gh-pages
