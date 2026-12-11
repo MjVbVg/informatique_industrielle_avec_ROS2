@@ -26,6 +26,11 @@
   <test_depend>five_bars_description</test_depend>
   <exec_depend>dynamixel_sdk</exec_depend>
   <exec_depend>python3-serial</exec_depend>
+  <!-- tests de style -->
+  <test_depend>ament_lint_common</test_depend>
+  <test_depend>ament_cmake_pep257</test_depend>
+  <test_depend>ament_cmake_cpplint</test_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>
