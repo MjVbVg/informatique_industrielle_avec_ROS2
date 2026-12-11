@@ -268,54 +268,58 @@ Vous devriez voir les fichiers de votre projet s’afficher sur github.</p>
 <span class="linenos"> 9</span><span class="w">  </span><span class="c1"># Allows you to run this workflow manually from the Actions tab</span>
 <span class="linenos">10</span><span class="w">  </span><span class="nt">workflow_dispatch</span><span class="p">:</span>
 <span class="linenos">11</span>
-<span class="linenos">12</span><span class="c1"># A workflow run is made up of one or more jobs that can run sequentially or in parallel</span>
-<span class="linenos">13</span><span class="nt">jobs</span><span class="p">:</span>
-<span class="linenos">14</span><span class="w">  </span><span class="c1"># This workflow contains a single job called "build"</span>
-<span class="linenos">15</span><span class="w">  </span><span class="nt">build_documentation</span><span class="p">:</span>
-<span class="linenos">16</span><span class="w">    </span><span class="c1"># The type of runner that the job will run on</span>
-<span class="linenos">17</span><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-22.04</span>
-<span class="linenos">18</span>
-<span class="linenos">19</span><span class="w">    </span><span class="c1"># Steps represent a sequence of tasks that will be executed as part of the job</span>
-<span class="linenos">20</span><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
-<span class="linenos">21</span><span class="w">      </span><span class="c1"># Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it</span>
-<span class="linenos">22</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
-<span class="linenos">23</span>
-<span class="linenos">24</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install dependencies</span>
-<span class="linenos">25</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="linenos">26</span><span class="w">            </span><span class="no">sudo apt-get update -qq</span>
-<span class="linenos">27</span><span class="w">            </span><span class="no">sudo apt-get install -y -qq python3-sphinx</span>
-<span class="linenos">28</span><span class="w">            </span><span class="no">cd ./doc/sphinx/</span>
-<span class="linenos">29</span><span class="w">            </span><span class="no">python3 -m venv .venv</span>
-<span class="linenos">30</span><span class="w">            </span><span class="no">source .venv/bin/activate</span>
-<span class="linenos">31</span><span class="w">            </span><span class="no">pip install -r requirements.txt</span>
-<span class="linenos">32</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build documentation</span>
-<span class="linenos">33</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="linenos">34</span><span class="w">            </span><span class="no">cd ./doc/sphinx/</span>
-<span class="linenos">35</span><span class="w">            </span><span class="no">source .venv/bin/activate</span>
-<span class="linenos">36</span><span class="w">            </span><span class="no">make html</span>
-<span class="linenos">37</span><span class="w">            </span><span class="no">cd ../..</span>
-<span class="linenos">38</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Create commit</span>
-<span class="linenos">39</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="hll"><span class="linenos">40</span><span class="w">            </span><span class="no">git clone https://github.com/yguel/informatique_industrielle_avec_ROS2.git --branch gh-pages --single-branch gh-pages</span>
-</span><span class="linenos">41</span><span class="w">            </span><span class="no">mkdir -p gh-pages/docs/</span>
-<span class="linenos">42</span><span class="w">            </span><span class="no">cp -r ./doc/sphinx/build/html/* gh-pages/</span>
-<span class="linenos">43</span><span class="w">            </span><span class="no">cd gh-pages</span>
-<span class="linenos">44</span><span class="w">            </span><span class="no">git config --local user.email "action@github.com"</span>
-<span class="linenos">45</span><span class="w">            </span><span class="no">git config --local user.name "GitHub Action"</span>
-<span class="linenos">46</span><span class="w">            </span><span class="no">touch .nojekyll</span>
-<span class="linenos">47</span><span class="w">            </span><span class="no">git add .</span>
-<span class="linenos">48</span><span class="w">            </span><span class="no">git commit -m "Update documentation" -a || true</span>
-<span class="linenos">49</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Push changes</span>
-<span class="linenos">50</span><span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ad-m/github-push-action@master</span>
-<span class="linenos">51</span><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
-<span class="linenos">52</span><span class="w">          </span><span class="nt">branch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gh-pages</span>
-<span class="linenos">53</span><span class="w">          </span><span class="nt">directory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gh-pages</span>
-<span class="linenos">54</span><span class="w">          </span><span class="nt">github_token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GITHUB_TOKEN }}</span>
+<span class="linenos">12</span><span class="c1"># Le job pousse la doc compilée dans la branche gh-pages de ce dépôt : il doit pouvoir écrire.</span>
+<span class="linenos">13</span><span class="nt">permissions</span><span class="p">:</span>
+<span class="linenos">14</span><span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+<span class="linenos">15</span>
+<span class="linenos">16</span><span class="c1"># A workflow run is made up of one or more jobs that can run sequentially or in parallel</span>
+<span class="linenos">17</span><span class="nt">jobs</span><span class="p">:</span>
+<span class="linenos">18</span><span class="w">  </span><span class="c1"># This workflow contains a single job called "build"</span>
+<span class="linenos">19</span><span class="w">  </span><span class="nt">build_documentation</span><span class="p">:</span>
+<span class="linenos">20</span><span class="w">    </span><span class="c1"># The type of runner that the job will run on</span>
+<span class="linenos">21</span><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-22.04</span>
+<span class="linenos">22</span>
+<span class="linenos">23</span><span class="w">    </span><span class="c1"># Steps represent a sequence of tasks that will be executed as part of the job</span>
+<span class="linenos">24</span><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="linenos">25</span><span class="w">      </span><span class="c1"># Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it</span>
+<span class="linenos">26</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="linenos">27</span>
+<span class="linenos">28</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install dependencies</span>
+<span class="linenos">29</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="linenos">30</span><span class="w">            </span><span class="no">sudo apt-get update -qq</span>
+<span class="linenos">31</span><span class="w">            </span><span class="no">sudo apt-get install -y -qq python3-sphinx</span>
+<span class="linenos">32</span><span class="w">            </span><span class="no">cd ./doc/sphinx/</span>
+<span class="linenos">33</span><span class="w">            </span><span class="no">python3 -m venv .venv</span>
+<span class="linenos">34</span><span class="w">            </span><span class="no">source .venv/bin/activate</span>
+<span class="linenos">35</span><span class="w">            </span><span class="no">pip install -r requirements.txt</span>
+<span class="linenos">36</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build documentation</span>
+<span class="linenos">37</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="linenos">38</span><span class="w">            </span><span class="no">cd ./doc/sphinx/</span>
+<span class="linenos">39</span><span class="w">            </span><span class="no">source .venv/bin/activate</span>
+<span class="hll"><span class="linenos">40</span><span class="w">            </span><span class="no">make html</span>
+</span><span class="linenos">41</span><span class="w">            </span><span class="no">cd ../..</span>
+<span class="linenos">42</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Create commit</span>
+<span class="linenos">43</span><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="linenos">44</span><span class="w">            </span><span class="no">git clone https://github.com/${{ github.repository }}.git --branch gh-pages --single-branch gh-pages</span>
+<span class="linenos">45</span><span class="w">            </span><span class="no">mkdir -p gh-pages/docs/</span>
+<span class="linenos">46</span><span class="w">            </span><span class="no">cp -r ./doc/sphinx/build/html/* gh-pages/</span>
+<span class="linenos">47</span><span class="w">            </span><span class="no">cd gh-pages</span>
+<span class="linenos">48</span><span class="w">            </span><span class="no">git config --local user.email "action@github.com"</span>
+<span class="linenos">49</span><span class="w">            </span><span class="no">git config --local user.name "GitHub Action"</span>
+<span class="linenos">50</span><span class="w">            </span><span class="no">touch .nojekyll</span>
+<span class="linenos">51</span><span class="w">            </span><span class="no">git add .</span>
+<span class="linenos">52</span><span class="w">            </span><span class="no">git commit -m "Update documentation" -a || true</span>
+<span class="linenos">53</span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Push changes</span>
+<span class="linenos">54</span><span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ad-m/github-push-action@master</span>
+<span class="linenos">55</span><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="linenos">56</span><span class="w">          </span><span class="nt">branch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gh-pages</span>
+<span class="linenos">57</span><span class="w">          </span><span class="nt">directory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gh-pages</span>
+<span class="linenos">58</span><span class="w">          </span><span class="nt">github_token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GITHUB_TOKEN }}</span>
 </pre></div>
 </div>
 </div>
 <p>Modifiez la ligne surlignée du fichier de workflow commençant par <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">clone</span> <span class="pre">...</span></code>, pour que dans le workflow ce soit bien votre projet qui soit téléchargé. Remplacez <code class="docutils literal notranslate"><span class="pre">https://github.com/yguel/informatique_industrielle_avec_ROS2.git</span></code> par l’adresse <code class="docutils literal notranslate"><span class="pre">HTTPS</span></code> de votre dépôt github (MY_GIT_REMOTE_ADDRESS que vous pouvez récupérer en suivant la <a class="reference internal" href="#get-git-remote-project-address"><span class="std std-ref">procédure ci-dessus</span></a> (procédure pas-à-pas). Nous utilisons ici, l’adresse <code class="docutils literal notranslate"><span class="pre">HTTPS</span></code> pour que le workflow n’ait pas besoin de code d’accès pour cloner le dépôt. Comme le dépôt est publique c’est la méthode d’accès la plus simple pour le workflow.</p>
-<p>Par contre pour modifier le dépôt: action <code class="docutils literal notranslate"><span class="pre">push</span></code>, il faut forcément des autorisations car le dépôt n’est pas en écriture pour tout le monde. C’est pour cela que dans le ::ref:` workflow&lt;github_workflow_doc&gt;`, l’action <code class="docutils literal notranslate"><span class="pre">Push</span> <span class="pre">changes</span></code> lignes 49-54, a un champ particulier <code class="docutils literal notranslate"><span class="pre">github_token</span></code> qui permet d’authentifier le workflow pour qu’il puisse pousser les modifications sur le dépôt. Le mot de passe est généré automatiquement par GitHub, et les actions github auront le droit de pousser sur le dépôt une fois que vous aurez fait <a class="reference internal" href="#setup-git-actions"><span class="std std-ref">les modifications dans les settings du projet ci-après</span></a>.</p>
+<p>Par contre pour modifier le dépôt: action <code class="docutils literal notranslate"><span class="pre">push</span></code>, il faut forcément des autorisations car le dépôt n’est pas en écriture pour tout le monde. C’est pour cela que dans le <a class="reference internal" href="#github-workflow-doc"><span class="std std-ref">workflow</span></a>, l’action <code class="docutils literal notranslate"><span class="pre">Push</span> <span class="pre">changes</span></code> lignes 49-54, a un champ particulier <code class="docutils literal notranslate"><span class="pre">github_token</span></code> qui permet d’authentifier le workflow pour qu’il puisse pousser les modifications sur le dépôt. Le mot de passe est généré automatiquement par GitHub, et les actions github auront le droit de pousser sur le dépôt une fois que vous aurez fait <a class="reference internal" href="#setup-git-actions"><span class="std std-ref">les modifications dans les settings du projet ci-après</span></a>.</p>
 <section id="modifier-les-settings-github">
 <h3>Modifier les settings github<a class="headerlink" href="#modifier-les-settings-github" title="Lien vers cette rubrique"></a></h3>
 <p>Il faut maintenant faire quelques modifications dans les settings du projet sur github.</p>
