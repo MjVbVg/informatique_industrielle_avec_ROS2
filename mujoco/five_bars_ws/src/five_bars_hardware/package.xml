@@ -18,6 +18,12 @@
   <depend>std_msgs</depend>
 
   <test_depend>ament_lint_auto</test_depend>
+  <!-- test_dxl_calibration.py : faux bus Dynamixel, géométrie du projet -->
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+  <test_depend>five_bars_kinematics</test_depend>
+  <test_depend>five_bars_description</test_depend>
   <exec_depend>dynamixel_sdk</exec_depend>
   <exec_depend>python3-serial</exec_depend>
   <export>

@@ -33,4 +33,10 @@ install(TARGETS ${PROJECT_NAME} EXPORT export_${PROJECT_NAME}
 install(PROGRAMS scripts/dxl_calibration.py DESTINATION lib/${PROJECT_NAME})
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_dependencies(${DEPS})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  # dxl_calibration.py avec un faux bus Dynamixel (sans matériel)
+  ament_add_pytest_test(test_dxl_calibration test/test_dxl_calibration.py TIMEOUT 60)
+endif()
 ament_package()
