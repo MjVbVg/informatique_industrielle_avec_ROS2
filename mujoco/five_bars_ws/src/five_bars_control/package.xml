@@ -29,6 +29,9 @@
   <test_depend>launch_testing</test_depend>
   <test_depend>rclpy</test_depend>
   <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-numpy</test_depend>
+  <!-- test_pen_controller_collisions.py : simulation MuJoCo comme juge -->
+  <test_depend>five_bars_mujoco</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
