@@ -62,7 +62,7 @@ std::optional<double> demiAngle(double a, double b, double c, double signe)
   const double q = 2.0 * std::atan2(b + signe * std::sqrt(delta), c + a);
   return std::atan2(std::sin(q), std::cos(q));  // ramené dans ]-pi, pi]
 }
-}  
+}  // namespace
 
 std::optional<PenPosition> forwardKinematics(const JointAngles & q, const Geometry & g)
 {
@@ -84,7 +84,7 @@ std::optional<PenPosition> forwardKinematics(const JointAngles & q, const Geomet
 
 std::optional<JointAngles> inverseKinematics(const PenPosition & pen, const Geometry & g)
 {
-    const double x = pen.x;
+  const double x = pen.x;
   const double y = pen.y;
 
   // 1. Triangle rigide (A2, A3, P)
@@ -114,7 +114,6 @@ std::optional<JointAngles> inverseKinematics(const PenPosition & pen, const Geom
   }
 
   return JointAngles{*q1, *q4};
+}
 
-}  
-
-}  
+}  // namespace five_bars_kinematics

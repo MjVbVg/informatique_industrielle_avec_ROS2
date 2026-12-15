@@ -27,7 +27,6 @@ import math
 import time
 import unittest
 
-from expected_failure import expected_failure
 from five_bars_kinematics import Geometry, inverse_kinematics
 from five_bars_mujoco.sim import default_model_path, FiveBarsGeometry
 from geometry_msgs.msg import Point
@@ -245,7 +244,6 @@ class TestPenControllerCollisions(unittest.TestCase):
             f"aucune commande pour le point libre ({x:.3f}, {y:.3f}) m",
         )
 
-    @expected_failure("pen_controller ne vérifie pas encore les collisions (fonction à coder)")
     def test_colliding_points_send_no_command(self):
         accepted = []
         for (x, y), (q1, q4), pairs in self.colliding:
