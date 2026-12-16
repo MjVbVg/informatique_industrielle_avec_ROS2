@@ -17,7 +17,7 @@ Le script ``dxl_calibration.py`` (package ``five_bars_hardware``) permet de :
 
 
 .. figure:: resources/img/insa_reel_robot.jpg
-   :width: 60%
+   :width: 350px
    :align: center
 
    Le robot réel après l'écriture d'INSA.
@@ -28,7 +28,7 @@ Le script ``dxl_calibration.py`` (package ``five_bars_hardware``) permet de :
 
    INSA écrit par le robot (54 x 20 mm). Le stylo ne se lève pas : on voit les traits qui relient les lettres.
 
-   Limites observées
+Limites observées
 =================
 
 Le tracé est saccadé :
