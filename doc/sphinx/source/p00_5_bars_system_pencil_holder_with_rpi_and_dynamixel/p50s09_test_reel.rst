@@ -16,14 +16,14 @@ Le script ``dxl_calibration.py`` (package ``five_bars_hardware``) permet de :
    ros2 launch five_bars_control real.launch.py calibration:=/ws/src/dynamixel_calibration.yaml drawing:=insa motor_max_speed:=0.3
 
 
-.. figure:: resources/img/insa_reel_robot.jpg
+.. figure:: resources/img/insa_photo_robot.jpg
    :width: 350px
    :align: center
 
    Le robot réel après l'écriture d'INSA.
 
-.. figure:: resources/img/insa_reel_resultat.jpg
-   :width: 60%
+.. figure:: resources/img/insa_photo_feuille.jpg
+   :width: 350px
    :align: center
 
    INSA écrit par le robot (54 x 20 mm). Le stylo ne se lève pas : on voit les traits qui relient les lettres.
