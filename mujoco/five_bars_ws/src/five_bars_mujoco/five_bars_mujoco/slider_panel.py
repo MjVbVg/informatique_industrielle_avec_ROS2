@@ -19,7 +19,8 @@ class SliderPanel(ttk.Frame):
         self._on_change = on_change
         self.vars: dict[str, tk.DoubleVar] = {}
         ttk.Label(self, text="Consignes des moteurs (angles absolus / x0)",
-                  font=("TkDefaultFont", 10, "bold")).grid(row=0, column=0, columnspan=3, sticky="w")
+                  font=("TkDefaultFont", 10, "bold")).grid(row=0, column=0, columnspan=3,
+                                                           sticky="w")
         for row, name in enumerate(("q1", "q4"), start=1):
             lo, hi = (math.degrees(v) for v in ranges_rad[name])
             var = tk.DoubleVar(value=round(math.degrees(initial_rad[name]), 1))
@@ -28,7 +29,8 @@ class SliderPanel(ttk.Frame):
             scale = tk.Scale(self, from_=lo, to=hi, resolution=0.1, orient=tk.HORIZONTAL,
                              length=380, variable=var, command=lambda _v: self._changed())
             scale.grid(row=row, column=1, sticky="ew")
-        ttk.Button(self, text="Home", command=self.reset_to_initial).grid(row=3, column=1, sticky="e")
+        ttk.Button(self, text="Home", command=self.reset_to_initial).grid(
+            row=3, column=1, sticky="e")
         self._initial = dict(initial_rad)
         self.status = tk.StringVar(value="")
         ttk.Label(self, textvariable=self.status, font=("TkFixedFont", 10), justify="left").grid(

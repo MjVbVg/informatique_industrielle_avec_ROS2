@@ -27,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
 
 TEMPLATE = """<?xml version="1.0"?>
-<!-- FICHIER GÉNÉRÉ par tools/generate_models.py à partir de config/geometry.yaml : ne pas éditer à la main. -->
+<!-- FICHIER GÉNÉRÉ par tools/generate_models.py à partir de config/geometry.yaml : \
+ne pas éditer à la main. -->
 <mujoco model="five_bars">
   <compiler angle="radian" meshdir="../meshes" autolimits="true"/>
   <option timestep="0.001" integrator="implicitfast"/>
@@ -81,7 +82,8 @@ TEMPLATE = """<?xml version="1.0"?>
         <geom class="visual" mesh="link2" material="arm_left"/>
         <site name="A3_link2" pos="{l2} 0 {jz}"/>
         <site name="pen_tip" pos="{penx} {peny} {penz}" size="0.004" rgba="1 0 0 1"/>
-        <geom name="pen" type="cylinder" size="0.005 0.035" pos="{penx} {peny} {pencz}" material="pen" group="1" mass="0"/>
+        <geom name="pen" type="cylinder" size="0.005 0.035" pos="{penx} {peny} {pencz}" \
+material="pen" group="1" mass="0"/>
       </body>
     </body>
 
@@ -131,17 +133,19 @@ def main():
     g, ref, lim = cfg["geometry"], cfg["reference_configuration"], cfg["limits"]
     jz = 0.085  # hauteur des sites de pivots (cosmétique)
     fmt = lambda v: f"{v:.6f}"  # noqa: E731
-    values = dict(
-        l0=fmt(g["l0"]), l1=fmt(g["l1"]), l2=fmt(g["l2"]), l3=fmt(g["l3"]), l4=fmt(g["l4"]),
-        l1h=fmt(g["l1"] / 2), l2h=fmt(g["l2"] / 2), l3h=fmt(g["l3"] / 2), l4h=fmt(g["l4"] / 2),
-        penx=fmt(g["l2"] + g["pen_dx"]), peny=fmt(g["pen_dy"]), penz=fmt(g["pen_z"]),
-        pencz=fmt(g["pen_z"] + 0.035), jz=fmt(jz),
-        q1min=fmt(lim["q1"][0]), q1max=fmt(lim["q1"][1]),
-        q4min=fmt(lim["q4"][0]), q4max=fmt(lim["q4"][1]),
-        q1ref=fmt(ref["q1"]), q4ref=fmt(ref["q4"]),
-        a2ref=fmt(ref["joint_A2"]), a4ref=fmt(ref["joint_A4"]),
-        cx=fmt(g["l0"] / 2), cy=fmt(0.11),
-    )
+    values = {
+        "l0": fmt(g["l0"]), "l1": fmt(g["l1"]), "l2": fmt(g["l2"]),
+        "l3": fmt(g["l3"]), "l4": fmt(g["l4"]),
+        "l1h": fmt(g["l1"] / 2), "l2h": fmt(g["l2"] / 2),
+        "l3h": fmt(g["l3"] / 2), "l4h": fmt(g["l4"] / 2),
+        "penx": fmt(g["l2"] + g["pen_dx"]), "peny": fmt(g["pen_dy"]), "penz": fmt(g["pen_z"]),
+        "pencz": fmt(g["pen_z"] + 0.035), "jz": fmt(jz),
+        "q1min": fmt(lim["q1"][0]), "q1max": fmt(lim["q1"][1]),
+        "q4min": fmt(lim["q4"][0]), "q4max": fmt(lim["q4"][1]),
+        "q1ref": fmt(ref["q1"]), "q4ref": fmt(ref["q4"]),
+        "a2ref": fmt(ref["joint_A2"]), "a4ref": fmt(ref["joint_A4"]),
+        "cx": fmt(g["l0"] / 2), "cy": fmt(0.11),
+    }
     out = os.path.join(PKG, "mjcf", "five_bars.xml")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:

@@ -18,16 +18,15 @@ from __future__ import annotations
 import math
 import time
 
-import rclpy
+from five_bars_mujoco import topics
+from five_bars_mujoco.sim import ACTUATED_JOINTS, ALL_JOINTS, configure_viewer_camera, FiveBarsSim
 from geometry_msgs.msg import PointStamped
+import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import Trigger
-
-from five_bars_mujoco import topics
-from five_bars_mujoco.sim import ACTUATED_JOINTS, ALL_JOINTS, FiveBarsSim, configure_viewer_camera
 
 
 class FiveBarsSimNode(Node):
@@ -45,7 +44,8 @@ class FiveBarsSimNode(Node):
         p = lambda n: self.get_parameter(n).value  # noqa: E731
 
         max_speed = p("max_speed")
-        self.sim = FiveBarsSim(p("model_path") or None, max_speed=max_speed if max_speed > 0 else None)
+        self.sim = FiveBarsSim(p("model_path") or None,
+                               max_speed=max_speed if max_speed > 0 else None)
         self.get_logger().info(f"Modèle MuJoCo : {self.sim.model_path}")
         self.rtf = float(p("real_time_factor"))
 
@@ -57,10 +57,12 @@ class FiveBarsSimNode(Node):
                 self.viewer = mujoco.viewer.launch_passive(self.sim.model, self.sim.data)
                 configure_viewer_camera(self.viewer.cam)
             except Exception as exc:  # pas d'affichage disponible
-                self.get_logger().warn(f"Viewer MuJoCo indisponible ({exc}) : simulation headless.")
+                self.get_logger().warn(
+                    f"Viewer MuJoCo indisponible ({exc}) : simulation headless.")
 
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
-        self.cmd_sub = self.create_subscription(Float64MultiArray, p("command_topic"), self.on_command, qos)
+        self.cmd_sub = self.create_subscription(Float64MultiArray, p("command_topic"),
+                                                self.on_command, qos)
         self.state_pub = self.create_publisher(JointState, p("state_topic"), qos)
         self.full_pub = self.create_publisher(JointState, p("full_state_topic"), qos)
         self.pen_pub = self.create_publisher(PointStamped, p("pen_topic"), qos)
@@ -70,7 +72,8 @@ class FiveBarsSimNode(Node):
         self._sim0 = self.sim.time
         self.timer = self.create_timer(1.0 / float(p("publish_rate")), self.on_timer)
         self.get_logger().info(
-            f"Simulation prête : commandes sur '{p('command_topic')}', états sur '{p('state_topic')}'.")
+            f"Simulation prête : commandes sur '{p('command_topic')}', "
+            f"états sur '{p('state_topic')}'.")
 
     # ---------------------------------------------------------------- callbacks
     def on_command(self, msg: Float64MultiArray) -> None:
@@ -81,7 +84,8 @@ class FiveBarsSimNode(Node):
             return
         q1, q4 = self.sim.set_command(msg.data[0], msg.data[1])
         if abs(q1 - msg.data[0]) > 1e-9 or abs(q4 - msg.data[1]) > 1e-9:
-            self.get_logger().warn("Commande saturée aux débattements des servos.", throttle_duration_sec=1.0)
+            self.get_logger().warn("Commande saturée aux débattements des servos.",
+                                   throttle_duration_sec=1.0)
 
     def on_reset(self, _req, resp):
         self._lock_and(self.sim.reset)

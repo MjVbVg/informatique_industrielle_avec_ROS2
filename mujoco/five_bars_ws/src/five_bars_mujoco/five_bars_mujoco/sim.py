@@ -9,8 +9,8 @@ Conventions (voir five_bars_description/config/geometry.yaml) :
 """
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
+import os
 
 import mujoco
 import numpy as np
@@ -28,10 +28,12 @@ def default_model_path() -> str:
     try:
         from ament_index_python.packages import get_package_share_directory
 
-        return os.path.join(get_package_share_directory("five_bars_description"), "mjcf", "five_bars.xml")
+        return os.path.join(get_package_share_directory("five_bars_description"), "mjcf",
+                            "five_bars.xml")
     except Exception:  # pas de ROS ou paquet non installé
         here = os.path.dirname(os.path.abspath(__file__))
-        return os.path.normpath(os.path.join(here, "..", "..", "five_bars_description", "mjcf", "five_bars.xml"))
+        return os.path.normpath(os.path.join(here, "..", "..", "five_bars_description", "mjcf",
+                                             "five_bars.xml"))
 
 
 def configure_viewer_camera(cam) -> None:
@@ -175,7 +177,7 @@ class FiveBarsSim:
 
     def settle(self, q1: float, q4: float, ramp_time: float = 0.4, hold_time: float = 0.6,
                vel_tol: float = 1e-4, max_time: float = 5.0) -> bool:
-        """Simulation (dynamique) jusqu'à l'équilibre sur la consigne (q1, q4).
+        """Fait tourner la simulation (dynamique) jusqu'à l'équilibre sur la consigne (q1, q4).
 
         La consigne est interpolée linéairement pendant ``ramp_time`` pour suivre
         continûment la branche d'assemblage courante. Renvoie True si l'équilibre

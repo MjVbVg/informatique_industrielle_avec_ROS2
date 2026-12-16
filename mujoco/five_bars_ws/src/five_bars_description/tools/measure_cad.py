@@ -14,6 +14,7 @@ Passage CAO -> R0 (schéma cinématique) :
 Usage : python3 measure_cad.py <dossier_contenant_les_dae>
 """
 import sys
+
 import numpy as np
 import trimesh
 
@@ -62,8 +63,8 @@ def measure(dae_dir):
     d = A["PEN"] - A["A3"]
     q1 = np.arctan2(*(A["A2"] - A["A1"])[::-1])
     q4 = np.arctan2(*(A["A4"] - A["A5"])[::-1])
-    return dict(A=A, a1_cad=a1 / 1000.0, l0=l0, l1=l1, l2=l2, l3=l3, l4=l4,
-                pen_dx=d @ u, pen_dy=d @ n, q1=q1, q4=q4)
+    return {"A": A, "a1_cad": a1 / 1000.0, "l0": l0, "l1": l1, "l2": l2, "l3": l3, "l4": l4,
+            "pen_dx": d @ u, "pen_dy": d @ n, "q1": q1, "q4": q4}
 
 
 if __name__ == "__main__":

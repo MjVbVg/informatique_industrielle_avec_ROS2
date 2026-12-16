@@ -13,14 +13,13 @@ Lancement :
     # ou directement :
     python3 -m unittest discover -s src/five_bars_kinematics/test -p "test_*.py" -v
 """
+from dataclasses import asdict
 import math
 import unittest
-from dataclasses import asdict
 
-import numpy as np
-
-from five_bars_kinematics import Geometry, forward_kinematics, inverse_kinematics
+from five_bars_kinematics import forward_kinematics, Geometry, inverse_kinematics
 from five_bars_mujoco.sim import FiveBarsSim
+import numpy as np
 
 # Configurations articulaires de test (degrés) : même mode d'assemblage que le robot,
 # loin des singularités.
@@ -46,7 +45,10 @@ class MujocoTestCase(unittest.TestCase):
         cls.geometry = Geometry(**asdict(cls.sim.geometry))
 
     def simulate(self, q1: float, q4: float):
-        """Asservit (q1, q4) dans MuJoCo depuis 'home' ; renvoie (q1, q4) mesurés et (x, y) du stylo."""
+        """Asservit (q1, q4) dans MuJoCo depuis 'home'.
+
+        :return: (q1, q4) mesurés et (x, y) du stylo.
+        """
         self.sim.reset()
         self.assertTrue(self.sim.settle(q1, q4), "la simulation n'a pas convergé")
         self.assertLess(self.sim.closure_error(), 1e-6, "chaîne non fermée dans la simulation")
@@ -99,7 +101,8 @@ class TestForwardKinematics(MujocoTestCase):
 
     def test_unassemblable_configuration_returns_none(self):
         # Bras croisés : A2 et A4 quasi confondus -> |A2A4| < |l2 - l3|
-        self.assertIsNotNone(forward_kinematics(math.radians(110), math.radians(60), self.geometry))
+        self.assertIsNotNone(
+            forward_kinematics(math.radians(110), math.radians(60), self.geometry))
         self.assertIsNone(forward_kinematics(math.radians(30), math.radians(150), self.geometry))
 
 

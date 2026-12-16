@@ -135,7 +135,8 @@ TEST_F(ForwardKinematics, PenOffsetIsTakenIntoAccount)
   ASSERT_TRUE(p.has_value());
   const auto a3 = sim_->siteXY("A3_link2");
   EXPECT_NEAR(
-    std::hypot(p->x - a3[0], p->y - a3[1]), std::hypot(geometry_.pen_dx, geometry_.pen_dy), kPosTol);
+    std::hypot(p->x - a3[0], p->y - a3[1]), std::hypot(geometry_.pen_dx, geometry_.pen_dy),
+    kPosTol);
 }
 
 TEST_F(ForwardKinematics, UnassemblableConfigurationReturnsNullopt)
