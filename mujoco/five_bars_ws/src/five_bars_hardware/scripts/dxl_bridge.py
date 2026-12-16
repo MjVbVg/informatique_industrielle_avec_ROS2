@@ -100,10 +100,17 @@ class DxlBridge(Node):
             raise SystemExit(f"Les moteurs {self.ids} ne répondent pas sur {port} à {baud} bauds")
         self.last_q = [tick_to_rad(t, c) for t, c in zip(ticks, self.calib)]
         self.last_time = self.get_clock().now()
+        # Vitesse d'abord, puis consigne VÉRIFIÉE (relue dans le moteur) : si elle n'est pas
+        # passée, le moteur partirait vers son ancienne consigne dès le couple activé.
         for dxl_id, tick in zip(self.ids, ticks):
-            self.write(dxl_id, ADDR_GOAL_POSITION, tick, 2)
             self.write(dxl_id, ADDR_MOVING_SPEED, speed_units(max_speed), 2)
-            if torque_on_start:
+            if not self.set_goal_checked(dxl_id, tick):
+                self.release()
+                raise SystemExit(
+                    f"Consigne initiale du moteur {dxl_id} impossible à écrire : couple NON "
+                    "activé. Vérifier le câble et l'alimentation, puis relancer.")
+        if torque_on_start:
+            for dxl_id in self.ids:
                 self.write(dxl_id, ADDR_TORQUE_ENABLE, 1, 1)
 
         self.state_pub = self.create_publisher(JointState, STATE_TOPIC, 10)
@@ -140,9 +147,25 @@ class DxlBridge(Node):
             result, error = None, 0
         if result != self._ok or error:
             self.port.clearPort()
+            detail = self.pk.getRxPacketError(error) if error else "pas de réponse"
             self.get_logger().warn(
-                f"écriture (adresse {address}) du moteur {dxl_id} impossible",
+                f"écriture (adresse {address}) du moteur {dxl_id} impossible : {detail}",
                 throttle_duration_sec=2.0)
+            return False
+        return True
+
+    def set_goal_checked(self, dxl_id, tick, tries=5):
+        """Écrit la consigne et la relit dans le moteur ; True si elle y est bien."""
+        for _ in range(tries):
+            self.write(dxl_id, ADDR_GOAL_POSITION, tick, 2)
+            try:
+                value, result, _ = self.pk.read2ByteTxRx(self.port, dxl_id, ADDR_GOAL_POSITION)
+            except (IndexError, OSError, ValueError):
+                result = None
+            if result == self._ok and value == tick:
+                return True
+            self.port.clearPort()
+        return False
 
     # ------------------------------------------------------------- ROS 2
     def on_command(self, msg):
@@ -175,9 +198,11 @@ class DxlBridge(Node):
         self.last_q, self.last_time = q, now
 
     def release(self):
-        """Coupe le couple des deux moteurs et ferme le port."""
+        """Coupe le couple des deux moteurs (jusqu'à 3 essais chacun) et ferme le port."""
         for dxl_id in self.ids:
-            self.write(dxl_id, ADDR_TORQUE_ENABLE, 0, 1)
+            for _ in range(3):
+                if self.write(dxl_id, ADDR_TORQUE_ENABLE, 0, 1):
+                    break
         self.port.closePort()
 
 
