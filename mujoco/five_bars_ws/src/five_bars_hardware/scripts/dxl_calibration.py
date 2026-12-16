@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """dxl_calibration : trouver les moteurs Dynamixel AX-12A du robot 5 barres et les calibrer.
 
-Les moteurs restent RELÂCHÉS (couple coupé) : on bouge les bras à la main, rien ne peut bouger tout seul.
+Les moteurs restent RELÂCHÉS (couple coupé) : on bouge les bras à la main, rien ne peut
+bouger tout seul.
 
-  scan                               trouve le port USB, la vitesse (baud) et les ID des moteurs
-  read  --id1 1 --id4 2 [--calib F]  affiche en continu la position brute (0..1023) et, avec F, q1/q4/stylo
-  calib --id1 1 --id4 2 --out F      mesure le "zéro" et le sens de chaque moteur, écrit le fichier F
+  scan                               trouve le port USB, la vitesse (baud) et les ID
+  read  --id1 1 --id4 2 [--calib F]  affiche en continu la position brute (0..1023)
+                                     et, avec F, q1/q4/stylo
+  calib --id1 1 --id4 2 --out F      mesure le "zéro" et le sens de chaque moteur,
+                                     écrit le fichier F
 
 Convention de calibration (une par moteur) :
     q = 90° + direction * (pas - pas_a_90deg) * 300/1023 °
@@ -38,7 +41,8 @@ Q4_LIMITS = (10.0, 150.0)
 def open_bus(port, baud):
     ph = PortHandler(port)
     if not ph.openPort():
-        sys.exit(f"Impossible d'ouvrir {port} : adaptateur branché ? (ls /dev/ttyUSB* /dev/ttyACM*)")
+        sys.exit(f"Impossible d'ouvrir {port} : adaptateur branché ? "
+                 "(ls /dev/ttyUSB* /dev/ttyACM*)")
     if not ph.setBaudRate(baud):
         sys.exit(f"Impossible de régler {port} à {baud} bauds")
     return ph, PacketHandler(PROTOCOL)
@@ -73,7 +77,8 @@ def deg_to_tick(q_deg, c):
 
 # --------------------------------------------------------------------------- scan
 def cmd_scan(args):
-    ports = [args.port] if args.port else sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+    found_ports = sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"))
+    ports = [args.port] if args.port else found_ports
     if not ports:
         sys.exit("Aucun port série trouvé (/dev/ttyUSB*, /dev/ttyACM*). Adaptateur branché ? "
                  "Dans Docker : lancer le conteneur avec --device /dev/ttyUSB0.")
@@ -125,7 +130,10 @@ def cmd_read(args):
                 line += f"   |   q1 {q1:6.1f}°  q4 {q4:6.1f}°"
                 if fk:
                     p = fk(math.radians(q1), math.radians(q4), geometry)
-                    line += f"   stylo ({p[0]*1000:5.1f}, {p[1]*1000:5.1f}) mm" if p else "   stylo : --"
+                    if p:
+                        line += f"   stylo ({p[0]*1000:5.1f}, {p[1]*1000:5.1f}) mm"
+                    else:
+                        line += "   stylo : --"
             print("\r" + line + "   ", end="", flush=True)
             time.sleep(0.1)
     except KeyboardInterrupt:
@@ -146,7 +154,8 @@ def measure_direction(ph, pk, dxl_id, tick_90, bras):
         delta = read_mean(ph, pk, dxl_id) - tick_90
         if abs(delta) >= 20:  # 20 pas ≈ 6°
             return 1 if delta > 0 else -1
-        print(f"  Le moteur n'a presque pas bougé ({delta:+.0f} pas). Recommence en tournant plus.")
+        print(f"  Le moteur n'a presque pas bougé ({delta:+.0f} pas). "
+              "Recommence en tournant plus.")
 
 
 def cmd_calib(args):
@@ -155,9 +164,11 @@ def cmd_calib(args):
     torque_off(ph, pk, ids)
     for dxl_id in ids:
         read_tick(ph, pk, dxl_id)  # vérifie que les deux moteurs répondent
-    print("Moteurs relâchés. Vu de dessus : moteur q1 (A1) à GAUCHE, moteur q4 (A5) à DROITE, stylo loin de toi.")
+    print("Moteurs relâchés. Vu de dessus : moteur q1 (A1) à GAUCHE, moteur q4 (A5) à DROITE, "
+          "stylo loin de toi.")
 
-    wait_enter("1) Mets les DEUX bras moteurs VERTICAUX (perpendiculaires au bâti A1A5), avec une équerre.")
+    wait_enter("1) Mets les DEUX bras moteurs VERTICAUX (perpendiculaires au bâti A1A5), "
+               "avec une équerre.")
     tick1_90, tick4_90 = read_mean(ph, pk, args.id1), read_mean(ph, pk, args.id4)
     print(f"  bras verticaux : q1 = {tick1_90:.1f} pas, q4 = {tick4_90:.1f} pas")
 
@@ -176,7 +187,8 @@ def cmd_calib(args):
     ok = True
     for name, lim in (("q1", Q1_LIMITS), ("q4", Q4_LIMITS)):
         ticks = sorted(deg_to_tick(q, calib[name]) for q in lim)
-        print(f"  {name} de {lim[0]:.0f}° à {lim[1]:.0f}°  ->  {ticks[0]:.0f} à {ticks[1]:.0f} pas")
+        print(f"  {name} de {lim[0]:.0f}° à {lim[1]:.0f}°  ->  "
+              f"{ticks[0]:.0f} à {ticks[1]:.0f} pas")
         if ticks[0] < 0 or ticks[1] > 1023:
             ok = False
             print(f"  ATTENTION : {name} sort de la plage du moteur (0..1023). "
@@ -194,19 +206,22 @@ def cmd_calib(args):
                  f"    direction: {c['direction']}\n")
     with open(args.out, "w") as f:
         f.write(text)
-    print(f"\nCalibration écrite dans {args.out}" + ("" if ok else " (avec des avertissements, voir plus haut)"))
+    warning = "" if ok else " (avec des avertissements, voir plus haut)"
+    print(f"\nCalibration écrite dans {args.out}" + warning)
     print("Vérifie-la avec : read --id1 ... --id4 ... --calib " + args.out)
 
 
 # --------------------------------------------------------------------------- main
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("scan", help="trouver les moteurs")
     s.add_argument("--port", help="ex. /dev/ttyUSB0 (défaut : tous les ports trouvés)")
     s.add_argument("--baud", type=int, help="une seule vitesse (défaut : les plus courantes)")
-    s.add_argument("--max-id", type=int, default=20, help="plus grand ID testé (défaut 20, max 252)")
+    s.add_argument("--max-id", type=int, default=20,
+                   help="plus grand ID testé (défaut 20, max 252)")
 
     for name in ("read", "calib"):
         p = sub.add_parser(name)
@@ -214,7 +229,8 @@ def main():
         p.add_argument("--baud", type=int, default=1000000)
         p.add_argument("--id1", type=int, required=True, help="ID du moteur q1 (A1, à gauche)")
         p.add_argument("--id4", type=int, required=True, help="ID du moteur q4 (A5, à droite)")
-    sub.choices["read"].add_argument("--calib", help="fichier de calibration, pour afficher q1, q4, stylo")
+    sub.choices["read"].add_argument(
+        "--calib", help="fichier de calibration, pour afficher q1, q4, stylo")
     sub.choices["calib"].add_argument("--out", default="dynamixel_calibration.yaml")
 
     args = parser.parse_args()

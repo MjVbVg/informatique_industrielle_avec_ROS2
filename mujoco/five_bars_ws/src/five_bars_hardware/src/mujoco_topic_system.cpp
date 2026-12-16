@@ -55,7 +55,8 @@ CallbackReturn MujocoTopicSystem::on_init(
 
   if (info.joints.size() != 2) {
     RCLCPP_ERROR(
-      get_logger(), "Le système 5 barres attend exactement 2 joints actionnés (q1, q4), %zu déclarés.",
+      get_logger(),
+      "Le système 5 barres attend exactement 2 joints actionnés (q1, q4), %zu déclarés.",
       info.joints.size());
     return CallbackReturn::ERROR;
   }

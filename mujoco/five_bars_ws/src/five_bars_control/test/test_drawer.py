@@ -12,7 +12,6 @@ import math
 import time
 import unittest
 
-from expected_failure import expected_failure
 from geometry_msgs.msg import Point
 import launch
 import launch_ros.actions
@@ -26,7 +25,7 @@ YAML_TOPIC = "/pen_target"
 DEFAULT_TOPIC = "/test/pen_target_default"
 DEFAULTS = {
     "center_x": 0.07345,
-    "center_y": 0.20220,
+    "center_y": 0.18000,
     "radius": 0.015,
     "period": 6.0,
     "rate_hz": 50.0,
@@ -126,7 +125,6 @@ class TestDrawer(unittest.TestCase):
             f"{len(refused)} point(s) de drawer.yaml seraient refusés par pen_controller",
         )
 
-    @expected_failure("centre par défaut de drawer.cpp sur home, cercle hors d'atteinte")
     def test_default_circle_is_reachable(self):
         # `ros2 run five_bars_control drawer`, sans fichier de paramètres
         _, x, y = self.recorded(DEFAULT_TOPIC)

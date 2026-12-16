@@ -16,19 +16,21 @@ import math
 import time
 import tkinter as tk
 
+from five_bars_mujoco.sim import configure_viewer_camera, FiveBarsSim
+from five_bars_mujoco.slider_panel import SliderPanel
 import mujoco
 import mujoco.viewer
-
-from five_bars_mujoco.sim import FiveBarsSim, configure_viewer_camera
-from five_bars_mujoco.slider_panel import SliderPanel
 
 GUI_PERIOD_MS = 10  # 100 Hz
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", default=None, help="chemin du MJCF (défaut : five_bars_description)")
-    parser.add_argument("--no-viewer", action="store_true", help="pas de viewer 3D (curseurs seuls)")
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--model", default=None,
+                        help="chemin du MJCF (défaut : five_bars_description)")
+    parser.add_argument("--no-viewer", action="store_true",
+                        help="pas de viewer 3D (curseurs seuls)")
     args, _ = parser.parse_known_args(argv)
 
     sim = FiveBarsSim(args.model)
@@ -69,7 +71,8 @@ def main(argv=None):
         pen = sim.pen_position()
         panel.status.set(
             f"mesure  q1 = {math.degrees(q[0]):7.2f}°   q4 = {math.degrees(q[1]):7.2f}°\n"
-            f"passifs A2 = {math.degrees(joints['joint_A2']):7.2f}°   A4 = {math.degrees(joints['joint_A4']):7.2f}°\n"
+            f"passifs A2 = {math.degrees(joints['joint_A2']):7.2f}°   "
+            f"A4 = {math.degrees(joints['joint_A4']):7.2f}°\n"
             f"stylo   x = {pen[0]*1000:7.2f} mm   y = {pen[1]*1000:7.2f} mm\n"
             f"fermeture |A3_2 - A3_3| = {sim.closure_error()*1e6:6.2f} µm   t = {sim.time:7.2f} s"
         )

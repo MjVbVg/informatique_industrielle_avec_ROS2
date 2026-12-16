@@ -1,10 +1,12 @@
-"""Tests (qui PASSENT) du modèle de simulation : sanity checks du MJCF et du solveur de fermeture."""
+"""Tests (qui PASSENT) du modèle de simulation.
+
+Sanity checks du MJCF et du solveur de fermeture.
+"""
 import math
 import unittest
 
-import numpy as np
-
 from five_bars_mujoco.sim import FiveBarsSim
+import numpy as np
 
 
 class TestFiveBarsSim(unittest.TestCase):
@@ -26,7 +28,8 @@ class TestFiveBarsSim(unittest.TestCase):
 
     def test_command_is_saturated(self):
         q1, q4 = self.sim.set_command(10.0, -10.0)
-        self.assertEqual((q1, q4), (self.sim.ctrl_range("joint_q1")[1], self.sim.ctrl_range("joint_q4")[0]))
+        self.assertEqual((q1, q4), (self.sim.ctrl_range("joint_q1")[1],
+                                    self.sim.ctrl_range("joint_q4")[0]))
 
     def test_kinematic_closure_matches_dynamic_simulation(self):
         self.assertTrue(self.sim.settle(2.2, 1.3))

@@ -21,6 +21,7 @@ target_link_libraries(pen_controller
   rclcpp::rclcpp
   ${std_msgs_TARGETS}
   ${geometry_msgs_TARGETS}
+  ${sensor_msgs_TARGETS}
   five_bars_kinematics::five_bars_kinematics)
 
 # --- Nœud drawer : génère une forme (cercle) sur /pen_target ---
@@ -46,9 +47,12 @@ target_link_libraries(pen_trace
   rclcpp::rclcpp
   tf2_ros::tf2_ros
   ${geometry_msgs_TARGETS}
+  ${std_msgs_TARGETS}
   ${visualization_msgs_TARGETS})
 
 install(TARGETS pen_controller drawer pen_trace writer DESTINATION lib/${PROJECT_NAME})
+# --- Nœud insa_reel (Python) : INSA sur le robot réel, posture « bras droit replié » ---
+install(PROGRAMS scripts/insa_reel.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch config rviz DESTINATION share/${PROJECT_NAME})
 
 # --- Tests ---

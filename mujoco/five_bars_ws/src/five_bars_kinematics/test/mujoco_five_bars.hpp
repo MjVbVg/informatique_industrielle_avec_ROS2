@@ -5,8 +5,8 @@
 // 'pen_tip'. La boucle est fermée par la contrainte d'égalité MuJoCo en A3, ce qui
 // fournit une référence indépendante du modèle analytique testé.
 
-#ifndef FIVE_BARS_KINEMATICS__TEST__MUJOCO_FIVE_BARS_HPP_
-#define FIVE_BARS_KINEMATICS__TEST__MUJOCO_FIVE_BARS_HPP_
+#ifndef MUJOCO_FIVE_BARS_HPP_
+#define MUJOCO_FIVE_BARS_HPP_
 
 #include <mujoco/mujoco.h>
 
@@ -22,7 +22,8 @@
 namespace five_bars_test
 {
 
-/// Chemin du MJCF : $FIVE_BARS_MJCF sinon celui fixé à la compilation (paquet five_bars_description).
+/// Chemin du MJCF : $FIVE_BARS_MJCF, sinon celui fixé à la compilation
+/// (paquet five_bars_description).
 inline std::string modelPath()
 {
   if (const char * env = std::getenv("FIVE_BARS_MJCF")) {
@@ -125,14 +126,17 @@ public:
     const double * a = data_->site_xpos + 3 * a3_l2_;
     const double * b = data_->site_xpos + 3 * a3_l3_;
     return std::sqrt(
-      (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+      (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) +
+      (a[2] - b[2]) * (a[2] - b[2]));
   }
 
   /// Paramètres géométriques lus dans le modèle MuJoCo (source de vérité des tests).
   five_bars_kinematics::Geometry geometry() const
   {
     auto body_x = [this](const char * n) {return model_->body_pos[3 * id(mjOBJ_BODY, n)];};
-    auto site_pos = [this](const char * n, int k) {return model_->site_pos[3 * id(mjOBJ_SITE, n) + k];};
+    auto site_pos = [this](const char * n, int k) {
+        return model_->site_pos[3 * id(mjOBJ_SITE, n) + k];
+      };
     const double l2 = site_pos("A3_link2", 0);
     return {
       body_x("link4") - body_x("link1"), body_x("link2"), l2, site_pos("A3_link3", 0),
@@ -158,4 +162,4 @@ private:
 
 }  // namespace five_bars_test
 
-#endif  // FIVE_BARS_KINEMATICS__TEST__MUJOCO_FIVE_BARS_HPP_
+#endif  // MUJOCO_FIVE_BARS_HPP_

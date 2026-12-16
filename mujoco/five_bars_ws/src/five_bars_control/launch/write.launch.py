@@ -10,7 +10,6 @@ five_bars_description/config/geometry.yaml (source unique du projet).
 """
 import os
 
-import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -19,14 +18,17 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+import yaml
+
+GEOMETRY_KEYS = ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")
 
 
 def _pen_controller_params():
-    path = os.path.join(get_package_share_directory("five_bars_description"), "config", "geometry.yaml")
-    with open(path) as f:
+    share = get_package_share_directory("five_bars_description")
+    with open(os.path.join(share, "config", "geometry.yaml")) as f:
         data = yaml.safe_load(f)
     g, lim = data["geometry"], data["limits"]
-    params = {f"geometry.{k}": float(g[k]) for k in ("l0", "l1", "l2", "l3", "l4", "pen_dx", "pen_dy")}
+    params = {f"geometry.{k}": float(g[k]) for k in GEOMETRY_KEYS}
     params.update({
         "limits.q1_min": float(lim["q1"][0]), "limits.q1_max": float(lim["q1"][1]),
         "limits.q4_min": float(lim["q4"][0]), "limits.q4_max": float(lim["q4"][1]),
@@ -34,13 +36,18 @@ def _pen_controller_params():
     return params
 
 
+def _share(package, *path):
+    return PathJoinSubstitution([FindPackageShare(package), *path])
+
+
 def generate_launch_description():
     sim = LaunchConfiguration("sim")
-    sim_launch = PathJoinSubstitution([FindPackageShare("five_bars_bringup"), "launch", "ros2_control_sim.launch.py"])
-    writer_params = PathJoinSubstitution([FindPackageShare("five_bars_control"), "config", "insa.yaml"])
-    rviz_config = PathJoinSubstitution([FindPackageShare("five_bars_control"), "rviz", "draw.rviz"])
+    sim_launch = _share("five_bars_bringup", "launch", "ros2_control_sim.launch.py")
+    writer_params = _share("five_bars_control", "config", "insa.yaml")
+    rviz_config = _share("five_bars_control", "rviz", "draw.rviz")
     return LaunchDescription([
-        DeclareLaunchArgument("sim", default_value="true", description="lancer aussi la simulation"),
+        DeclareLaunchArgument("sim", default_value="true",
+                              description="lancer aussi la simulation"),
         DeclareLaunchArgument("rviz", default_value="true", description="lancer RViz"),
         DeclareLaunchArgument("use_viewer", default_value="true", description="viewer 3D MuJoCo"),
         Node(package="rviz2", executable="rviz2", output="log", arguments=["-d", rviz_config],

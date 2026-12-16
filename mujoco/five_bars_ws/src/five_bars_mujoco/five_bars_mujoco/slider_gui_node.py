@@ -18,13 +18,12 @@ from __future__ import annotations
 import math
 import tkinter as tk
 
+from five_bars_mujoco import topics
+from five_bars_mujoco.slider_panel import SliderPanel
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
-
-from five_bars_mujoco import topics
-from five_bars_mujoco.slider_panel import SliderPanel
 
 # Débattements par défaut (rad) — identiques à config/geometry.yaml
 DEFAULT_RANGES = {"q1": (0.5236, 2.9671), "q4": (0.1745, 2.6180)}
