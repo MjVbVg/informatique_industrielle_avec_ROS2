@@ -51,6 +51,8 @@ target_link_libraries(pen_trace
   ${visualization_msgs_TARGETS})
 
 install(TARGETS pen_controller drawer pen_trace writer DESTINATION lib/${PROJECT_NAME})
+# --- Nœud insa_reel (Python) : INSA sur le robot réel, posture « bras droit replié » ---
+install(PROGRAMS scripts/insa_reel.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch config rviz DESTINATION share/${PROJECT_NAME})
 
 # --- Tests ---
