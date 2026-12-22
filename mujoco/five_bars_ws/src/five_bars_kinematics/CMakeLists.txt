@@ -33,8 +33,13 @@ if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   set(ament_cmake_flake8_CONFIG_FILE ${CMAKE_CURRENT_SOURCE_DIR}/../../ament_flake8.ini)
   set(AMENT_LINT_AUTO_EXCLUDE
-    ament_cmake_copyright ament_cmake_uncrustify ament_cmake_pep257 ament_cmake_cpplint)
+    ament_cmake_copyright ament_cmake_uncrustify ament_cmake_pep257 ament_cmake_cpplint
+    ament_cmake_lint_cmake)
   ament_lint_auto_find_test_dependencies()
+  # lint_cmake lancé à part : cmake/FindMuJoCo.cmake garde le nom du paquet MuJoCo
+  # (find_package(MuJoCo), variables MuJoCo_*), alors que lint_cmake veut FindMUJOCO.cmake.
+  find_package(ament_cmake_lint_cmake REQUIRED)
+  ament_lint_cmake("--filters=-convention/filename,-package/stdargs")
   find_package(ament_cmake_pep257 REQUIRED)
   ament_pep257(--add-ignore D213)
   # cpplint lancé à part pour ne pas vérifier lui non plus les en-têtes de licence

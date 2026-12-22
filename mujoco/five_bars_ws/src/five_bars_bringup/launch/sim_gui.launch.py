@@ -18,7 +18,9 @@ def generate_launch_description():
     use_viewer = LaunchConfiguration("use_viewer")
     rviz = LaunchConfiguration("rviz")
     robot_description = ParameterValue(Command([
-        "xacro ", PathJoinSubstitution([FindPackageShare("five_bars_description"), "urdf", "five_bars.urdf.xacro"]),
+        "xacro ",
+        PathJoinSubstitution([FindPackageShare("five_bars_description"), "urdf",
+                              "five_bars.urdf.xacro"]),
         " ros2_control:=false"]), value_type=str)
     return LaunchDescription([
         DeclareLaunchArgument("use_viewer", default_value="true", description="viewer 3D MuJoCo"),
@@ -31,5 +33,6 @@ def generate_launch_description():
         Node(package="robot_state_publisher", executable="robot_state_publisher", output="screen",
              parameters=[{"robot_description": robot_description}]),
         Node(package="rviz2", executable="rviz2", output="log", condition=IfCondition(rviz),
-             arguments=["-d", PathJoinSubstitution([FindPackageShare("five_bars_bringup"), "rviz", "five_bars.rviz"])]),
+             arguments=["-d", PathJoinSubstitution([FindPackageShare("five_bars_bringup"), "rviz",
+                                                    "five_bars.rviz"])]),
     ])

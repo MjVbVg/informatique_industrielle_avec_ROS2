@@ -44,8 +44,8 @@ import numpy as np
 import trimesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_meshes import EXPECTED, TOL_M  # noqa: E402, I100 (après sys.path.insert)
 from measure_cad import measure  # noqa: E402
-from check_meshes import EXPECTED, TOL_M  # noqa: E402
 
 #: Les cinq corps du modèle, dans l'ordre où ils apparaissent dans la chaîne.
 #: C'est la liste traitée par défaut.

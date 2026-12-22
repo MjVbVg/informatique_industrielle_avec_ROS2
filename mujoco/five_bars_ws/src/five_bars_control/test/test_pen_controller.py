@@ -2,19 +2,20 @@
 import time
 import unittest
 
+from geometry_msgs.msg import Point
 import launch
 import launch_ros.actions
 import launch_testing.actions
 import pytest
 import rclpy
-from geometry_msgs.msg import Point
 from std_msgs.msg import Float64MultiArray
 
 
 @pytest.mark.launch_test
 def generate_test_description():
     # Lance le nœud à tester
-    pen_controller = launch_ros.actions.Node(package="five_bars_control", executable="pen_controller")
+    pen_controller = launch_ros.actions.Node(
+        package="five_bars_control", executable="pen_controller")
     return launch.LaunchDescription([pen_controller, launch_testing.actions.ReadyToTest()])
 
 

@@ -22,13 +22,12 @@ from __future__ import annotations
 
 import math
 
-import rclpy
-from geometry_msgs.msg import PointStamped
-from rclpy.node import Node
-from sensor_msgs.msg import JointState
-
 from five_bars_mujoco import topics
 from five_bars_mujoco.sim import ALL_JOINTS, FiveBarsSim
+from geometry_msgs.msg import PointStamped
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import JointState
 
 
 class StateUpdaterNode(Node):
@@ -48,7 +47,8 @@ class StateUpdaterNode(Node):
         self.pen_pub = self.create_publisher(PointStamped, p("pen_topic"), 10)
         self.sub = self.create_subscription(JointState, p("input_topic"), self.on_joint_state, 10)
         self._last_good = self.model.data.qpos.copy()
-        self.get_logger().info(f"État complet : '{p('input_topic')}' (q1, q4) -> '{p('output_topic')}'")
+        self.get_logger().info(
+            f"État complet : '{p('input_topic')}' (q1, q4) -> '{p('output_topic')}'")
 
     def on_joint_state(self, msg: JointState) -> None:
         idx = {n: i for i, n in enumerate(msg.name)}
@@ -59,11 +59,13 @@ class StateUpdaterNode(Node):
             return
         ok = self.model.solve_closure(q1, q4, tol=self.tol)
         if not ok:
-            # (q1, q4) hors de l'espace atteignable (ou singularité) : on garde le dernier état valide.
+            # (q1, q4) hors de l'espace atteignable (ou singularité) :
+            # on garde le dernier état valide.
             self.model.data.qpos[:] = self._last_good
             self.model.solve_closure()
             self.get_logger().warn(
-                f"Fermeture impossible pour q1={math.degrees(q1):.1f}°, q4={math.degrees(q4):.1f}° "
+                f"Fermeture impossible pour q1={math.degrees(q1):.1f}°, "
+                f"q4={math.degrees(q4):.1f}° "
                 "(hors espace de travail ?)", throttle_duration_sec=1.0)
             return
         self._last_good[:] = self.model.data.qpos

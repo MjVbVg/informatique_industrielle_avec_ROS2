@@ -1,7 +1,8 @@
+"""Modèles géométriques direct et inverse du système 5 barres."""
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
+import math
 from typing import Optional, Tuple
 
 Vec2 = Tuple[float, float]
@@ -18,6 +19,7 @@ def _circle_intersection(c0: Vec2, r0: float, c1: Vec2, r1: float) -> Optional[T
     mx, my = c0[0] + a * ux, c0[1] + a * uy
     return (mx - h * uy, my + h * ux), (mx + h * uy, my - h * ux)
 
+
 def _demi_angle(a: float, b: float, c: float, signe: int) -> Optional[float]:
     """Résout a*cos(q) + b*sin(q) = c par la tangente de l'arc moitié (t = tan(q/2)).
 
@@ -29,6 +31,7 @@ def _demi_angle(a: float, b: float, c: float, signe: int) -> Optional[float]:
         return None
     q = 2.0 * math.atan2(b + signe * math.sqrt(delta), c + a)
     return math.atan2(math.sin(q), math.cos(q))  # 2*atan2 peut donner jusqu'à ±2*pi
+
 
 @dataclass(frozen=True)
 class Geometry:
@@ -76,9 +79,10 @@ def inverse_kinematics(x: float, y: float, geometry: Geometry) -> Optional[Tuple
     :param geometry: paramètres géométriques
     :return: (q1, q4) en rad, dans ]-pi, pi], ou None si le point n'est pas atteignable.
 
-    Indice : le stylo étant rigidement lié à link2, la chaîne A1 -> A2 -> P est un
-    bras plan à 2 segments de longueurs l1 et |A2P|. Une fois A2 trouvé, on en déduit
-    A3, puis A4 (et q4) par la chaîne droite A5 -> A4 -> A3.
+    Méthode de la tangente de l'arc moitié (MGI_pantographe_2 du groupe), configuration
+    q1+ / q4- : le stylo étant rigidement lié à link2, la chaîne A1 -> A2 -> P est un
+    bras plan à 2 segments de longueurs l1 et |A2P|. On trouve q1, donc A2, puis A3, puis
+    q4 par la chaîne droite A5 -> A4 -> A3.
     """
     g = geometry
     L = math.hypot(g.l2 + g.pen_dx, g.pen_dy)

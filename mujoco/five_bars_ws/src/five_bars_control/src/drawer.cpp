@@ -3,7 +3,9 @@
 //   /pen_target (geometry_msgs/Point, m), à la fréquence `rate_hz`
 //
 // Paramètres : center_x, center_y, radius (m), period (s, durée d'un tour), rate_hz.
-// Par défaut, le cercle est centré sur la position "home" du stylo.
+// Valeurs par défaut = config/drawer.yaml : le cercle est centré sous la position "home"
+// du stylo (0.07345, 0.20220). La home est presque en bout de bras : un cercle centré
+// dessus sortirait de l'espace de travail.
 
 #include <chrono>
 #include <cmath>
@@ -19,7 +21,7 @@ public:
   : Node("drawer")
   {
     center_x_ = declare_parameter("center_x", 0.07345);
-    center_y_ = declare_parameter("center_y", 0.20220);
+    center_y_ = declare_parameter("center_y", 0.18000);
     radius_ = declare_parameter("radius", 0.015);
     period_ = declare_parameter("period", 6.0);
     const double rate_hz = declare_parameter("rate_hz", 50.0);

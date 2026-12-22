@@ -34,7 +34,7 @@ set(MuJoCo_LIBRARY "" CACHE FILEPATH "Bibliothèque MuJoCo")
 if(NOT MuJoCo_LIBRARY)
   foreach(_dir ${_mujoco_hints})
     file(GLOB _cands "${_dir}/lib/libmujoco.so*" "${_dir}/libmujoco.so*"
-                     "${_dir}/lib/libmujoco*.dylib" "${_dir}/libmujoco*.dylib")
+      "${_dir}/lib/libmujoco*.dylib" "${_dir}/libmujoco*.dylib")
     if(_cands)
       list(SORT _cands)
       list(GET _cands 0 _lib)
