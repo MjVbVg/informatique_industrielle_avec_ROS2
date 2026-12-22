@@ -68,7 +68,10 @@
 <li class="toctree-l2"><a class="reference internal" href="p50s06_package_ros2.html">6. Package ROS 2 de contrôle du robot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="p50s07_tests.html">7. Tests</a></li>
 <li class="toctree-l2"><a class="reference internal" href="p50s08_dessin.html">8. Dessiner avec le système 5 barres</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">9. Test sur le robot réel</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">9. Test sur le robot réel</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#limites-observees">Limites observées</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="p50s10_simulation.html">10. Simulation du robot</a></li>
 <li class="toctree-l2"><a class="reference internal" href="p50s11_test_simulation.html">11. Test en simulation avec RViz</a></li>
 <li class="toctree-l2"><a class="reference internal" href="p50s00_index.html#description-du-projet">Description du projet</a></li>
@@ -111,10 +114,46 @@
 <li><p>enregistrer leur position de référence et leur sens (<code class="docutils literal notranslate"><span class="pre">calib</span></code>) ;</p></li>
 <li><p>lire les angles et la position du stylo (<code class="docutils literal notranslate"><span class="pre">read</span></code>).</p></li>
 </ul>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>run<span class="w"> </span>five_bars_hardware<span class="w"> </span>dxl_calibration.py<span class="w"> </span>scan
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>launch<span class="w"> </span>five_bars_control<span class="w"> </span>real.launch.py<span class="w"> </span>calibration:<span class="o">=</span>/ws/src/dynamixel_calibration.yaml<span class="w"> </span>drawing:<span class="o">=</span>insa<span class="w"> </span>motor_max_speed:<span class="o">=</span><span class="m">0</span>.3
 </pre></div>
 </div>
-<p>Pendant la calibration, les moteurs restent relâchés pour pouvoir bouger le bras à la main.</p>
+<figure class="align-center" id="id1">
+<a class="reference internal image-reference" href="../_images/insa_photo_robot.jpg"><img alt="../_images/insa_photo_robot.jpg" src="../_images/insa_photo_robot.jpg" style="width: 350px;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 14 </span><span class="caption-text">Le robot réel après l’écriture d’INSA.</span><a class="headerlink" href="#id1" title="Lien vers cette image"></a></p>
+</figcaption>
+</figure>
+<figure class="align-center" id="id2">
+<a class="reference internal image-reference" href="../_images/insa_photo_feuille.jpg"><img alt="../_images/insa_photo_feuille.jpg" src="../_images/insa_photo_feuille.jpg" style="width: 350px;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 15 </span><span class="caption-text">INSA écrit par le robot (54 x 20 mm). Le stylo ne se lève pas : on voit les traits qui relient les lettres.</span><a class="headerlink" href="#id2" title="Lien vers cette image"></a></p>
+</figcaption>
+</figure>
+<section id="limites-observees">
+<h2>Limites observées<a class="headerlink" href="#limites-observees" title="Lien vers cette rubrique"></a></h2>
+<p>Le tracé est saccadé :</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">insa_reel</span></code> envoie un point par millimètre toutes les 0,3 s : les moteurs
+avancent par petits mouvements au lieu d’un mouvement continu ;</p></li>
+<li><p>un AX-12A tourne par pas de 0,29° (1024 positions sur 300°), soit environ 0,5 mm
+au bout des bras ;</p></li>
+<li><p>le jeu des engrenages et des liaisons fait trembler le stylo ;</p></li>
+<li><p>la calibration a été faite à l’œil (bras verticaux), ce qui déforme un peu les lettres.</p></li>
+</ul>
+<p>Le moteur droit a posé un problème plus important. Bras verticaux, les deux moteurs
+sont à la position 0, au bout de leur plage. Le bras droit ne peut donc pas s’ouvrir
+vers l’extérieur sans entrer dans la zone morte de l’AX-12A (60° où le moteur ne
+mesure rien). Dans la posture prévue, INSA demandait justement au bras droit de
+s’ouvrir vers l’extérieur : le bras droit est resté bloqué, le bras gauche a forcé,
+et les moteurs se sont mis en surcharge (<code class="docutils literal notranslate"><span class="pre">Overload</span> <span class="pre">error</span></code>). INSA a donc été écrit
+dans l’autre posture, bras droit replié vers la gauche, ce qui réduit la zone
+accessible (INSA de 54 x 20 mm).</p>
+<p>Pistes d’amélioration : refixer les bras sur les moteurs pour qu’ils soient à la
+position 512 (milieu de la plage) bras verticaux, refaire une calibration plus
+précise, et envoyer les points plus souvent pour un mouvement plus fluide.</p>
+</section>
 </section>
 
 
